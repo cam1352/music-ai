@@ -226,8 +226,8 @@ export default function RecordLabelPage() {
 
   const renderAnimatedAudioVideo = async (audioUrl: string, title: string): Promise<Blob> => {
     const canvas = document.createElement('canvas');
-    canvas.width = 1280;
-    canvas.height = 720;
+    canvas.width = 854;
+    canvas.height = 480;
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas not supported');
 
@@ -242,7 +242,7 @@ export default function RecordLabelPage() {
     source.buffer = audioBuffer;
     source.connect(dest);
 
-    const canvasStream = canvas.captureStream(24);
+    const canvasStream = canvas.captureStream(15);
     const combinedStream = new MediaStream([
       ...canvasStream.getVideoTracks(),
       ...dest.stream.getAudioTracks(),
@@ -255,9 +255,14 @@ export default function RecordLabelPage() {
       'video/webm',
     ];
     const supportedMime = candidates.find((m) => MediaRecorder.isTypeSupported(m));
+    // Keep 60-second video under Vercel's 4.5 MB serverless body limit (~3.2 MB)
     const recorder = supportedMime
-      ? new MediaRecorder(combinedStream, { mimeType: supportedMime, videoBitsPerSecond: 1500000 })
-      : new MediaRecorder(combinedStream);
+      ? new MediaRecorder(combinedStream, {
+          mimeType: supportedMime,
+          videoBitsPerSecond: 350000,
+          audioBitsPerSecond: 64000,
+        })
+      : new MediaRecorder(combinedStream, { videoBitsPerSecond: 350000, audioBitsPerSecond: 64000 });
     const finalMime = recorder.mimeType || supportedMime || 'video/mp4';
     const chunks: Blob[] = [];
     recorder.ondataavailable = (e) => {
@@ -639,6 +644,7 @@ export default function RecordLabelPage() {
                           setSelectedTrackId(item.trackId);
                           setVideoTitle(`${item.title} | Ultrasound Records`);
                           setPublished(false);
+                          document.getElementById('youtube-dispatch')?.scrollIntoView({ behavior: 'smooth' });
                         }}
                         className="flex-1 px-3 py-1.5 rounded-lg gold-gradient-btn text-[11px] font-bold"
                       >
@@ -652,7 +658,7 @@ export default function RecordLabelPage() {
           </div>
 
           {!published ? (
-            <div className="glass-card rounded-3xl border border-[#D4AF37]/40 shadow-2xl overflow-hidden">
+            <div id="youtube-dispatch" className="glass-card rounded-3xl border border-[#D4AF37]/40 shadow-2xl overflow-hidden">
               
               {/* Card Header */}
               <div className="bg-black/60 p-5 border-b border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
