@@ -86,6 +86,11 @@ export default function RecordLabelPage() {
     `Experience deep somatic calm with this master recording tuned to A4 = 432 Hz (Verdi Tuning, -31.77 cents).\n\n🎵 Stream lossless on Ultrasound Records: https://ultrasoundlabel.com\n✨ Tuning: Mathematically Verified A4 = 432 Hz\n#432Hz #SingingBowls #MeditationMusic #UltrasoundRecords #DeepSleep`
   );
   const [privacyStatus, setPrivacyStatus] = useState<'unlisted' | 'public' | 'private'>('unlisted');
+  const [scheduleEnabled, setScheduleEnabled] = useState<boolean>(false);
+  const [publishAt, setPublishAt] = useState<string>('');
+  const [scheduledDrops, setScheduledDrops] = useState<
+    { id: string; title: string; youtubeUrl: string; scheduledFor: string | null }[]
+  >([]);
   const [isPublishing, setIsPublishing] = useState(false);
   const [uploadStage, setUploadStage] = useState<string>('');
   const [uploadedYoutubeUrl, setUploadedYoutubeUrl] = useState<string | null>(null);
@@ -296,6 +301,9 @@ export default function RecordLabelPage() {
       formData.append('title', videoTitle);
       formData.append('description', videoDescription);
       formData.append('privacyStatus', privacyStatus);
+      if (scheduleEnabled && publishAt) {
+        formData.append('publishAt', publishAt);
+      }
 
       const res = await fetch('/api/youtube/upload', {
         method: 'POST',
@@ -306,6 +314,15 @@ export default function RecordLabelPage() {
         throw new Error(data.error || 'YouTube upload failed');
       }
       setUploadedYoutubeUrl(data.youtubeUrl);
+      setScheduledDrops((prev) => [
+        {
+          id: data.videoId || String(Date.now()),
+          title: videoTitle,
+          youtubeUrl: data.youtubeUrl,
+          scheduledFor: data.scheduledFor || null,
+        },
+        ...prev,
+      ]);
       setPublished(true);
     } catch (err: any) {
       setUploadError(err?.message || 'Could not upload to YouTube. Make sure you are signed in with Google.');
@@ -630,6 +647,26 @@ export default function RecordLabelPage() {
                     </select>
                   </div>
 
+                  <div className="space-y-2">
+                    <label className="flex items-center gap-2 text-xs font-mono text-cyan-300 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={scheduleEnabled}
+                        onChange={(e) => setScheduleEnabled(e.target.checked)}
+                        className="accent-cyan-400 w-3.5 h-3.5"
+                      />
+                      <span>Schedule Automated Drop (Date & Time)</span>
+                    </label>
+                    {scheduleEnabled && (
+                      <input
+                        type="datetime-local"
+                        value={publishAt}
+                        onChange={(e) => setPublishAt(e.target.value)}
+                        className="w-full bg-black/60 border border-cyan-400/40 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-cyan-400"
+                      />
+                    )}
+                  </div>
+
                   {/* Channel Selector for this release */}
                   <div className="space-y-1.5">
                     <label className="text-xs font-mono text-gray-400 uppercase tracking-wider block">
@@ -774,6 +811,40 @@ export default function RecordLabelPage() {
               </div>
             </div>
           )}
+          {scheduledDrops.length > 0 && (
+            <div className="glass-card rounded-3xl p-6 border border-cyan-400/30 space-y-3">
+              <h3 className="text-lg font-serif font-bold text-white">
+                Scheduled & Dispatched YouTube Drops ({scheduledDrops.length})
+              </h3>
+              <div className="space-y-2">
+                {scheduledDrops.map((drop) => (
+                  <div
+                    key={drop.id}
+                    className="bg-black/50 p-3 rounded-xl border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                  >
+                    <div>
+                      <p className="font-semibold text-white">{drop.title}</p>
+                      <p className="text-[11px] font-mono text-cyan-300">
+                        {drop.scheduledFor
+                          ? `Scheduled Auto-Drop: ${new Date(drop.scheduledFor).toLocaleString()}`
+                          : 'Published Immediately'}
+                      </p>
+                    </div>
+                    <a
+                      href={drop.youtubeUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-3 py-1.5 rounded-lg bg-red-600/25 hover:bg-red-600/40 text-red-300 border border-red-500/30 font-mono flex items-center gap-1.5 w-fit"
+                    >
+                      <span>Open on YouTube</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Master Track List & YouTube Links */}
           <div className="glass-card rounded-3xl p-6 sm:p-8 border border-white/10 space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/10 pb-4">

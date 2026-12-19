@@ -48,6 +48,8 @@ export async function POST(request: NextRequest) {
         'Verified A4 = 432 Hz soundscape from Ultrasound Records (https://ultrasoundlabel.com).'
     );
     const privacyStatus = String(formData.get('privacyStatus') || 'unlisted');
+    const publishAtRaw = formData.get('publishAt');
+    const publishAt = publishAtRaw ? String(publishAtRaw).trim() : '';
 
     if (!videoFile) {
       return NextResponse.json({ error: 'No video file provided.' }, { status: 400 });
@@ -56,6 +58,18 @@ export async function POST(request: NextRequest) {
     const videoBuffer = Buffer.from(await videoFile.arrayBuffer());
     const mimeType = videoFile.type || 'video/webm';
 
+    const statusObj: Record<string, any> = {
+      privacyStatus: publishAt
+        ? 'private'
+        : ['public', 'unlisted', 'private'].includes(privacyStatus)
+        ? privacyStatus
+        : 'unlisted',
+      selfDeclaredMadeForKids: false,
+    };
+    if (publishAt) {
+      statusObj.publishAt = new Date(publishAt).toISOString();
+    }
+
     const metadata = {
       snippet: {
         title: title.slice(0, 100),
@@ -63,12 +77,7 @@ export async function POST(request: NextRequest) {
         tags: ['432Hz', 'UltrasoundRecords', 'MeditationMusic', '432HzMusic', 'SoundHealing'],
         categoryId: '10', // Music
       },
-      status: {
-        privacyStatus: ['public', 'unlisted', 'private'].includes(privacyStatus)
-          ? privacyStatus
-          : 'unlisted',
-        selfDeclaredMadeForKids: false,
-      },
+      status: statusObj,
     };
 
     const boundary = `ultrasound_boundary_${Date.now()}`;
@@ -111,6 +120,7 @@ export async function POST(request: NextRequest) {
       videoId: uploadData.id,
       youtubeUrl: `https://www.youtube.com/watch?v=${uploadData.id}`,
       studioUrl: `https://studio.youtube.com/video/${uploadData.id}/edit`,
+      scheduledFor: statusObj.publishAt || null,
     });
   } catch (err: any) {
     return NextResponse.json(
