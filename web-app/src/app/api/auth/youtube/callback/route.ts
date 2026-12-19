@@ -1,5 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 
+export const dynamic = 'force-dynamic';
+
+const PUBLIC_GOOGLE_CLIENT_ID =
+  '922407507198-qcidjleul7mnopj6pdea88n0qllktcbs.apps.googleusercontent.com';
+
 function findEnv(keywords: string[]): string | undefined {
   for (const [k, v] of Object.entries(process.env)) {
     const lower = k.toLowerCase();
@@ -27,7 +32,8 @@ export async function GET(request: NextRequest) {
   const clientId =
     process.env.GOOGLE_CLIENT_ID ||
     process.env.google_client_id ||
-    findEnv(['google', 'id']);
+    findEnv(['google', 'id']) ||
+    PUBLIC_GOOGLE_CLIENT_ID;
   const clientSecret =
     process.env.GOOGLE_CLIENT_SECRET ||
     process.env.google_client_secret ||
