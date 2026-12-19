@@ -2,7 +2,7 @@
 
 import React, { useRef, useEffect } from 'react';
 import { useAudio } from '@/context/AudioContext';
-import { Play, Pause, Volume2, Heart, Download, ShieldCheck, Activity } from 'lucide-react';
+import { Play, Pause, Volume2, Heart, Download, ShieldCheck, Activity, Repeat } from 'lucide-react';
 
 export default function GlobalAudioPlayer() {
   const {
@@ -16,7 +16,11 @@ export default function GlobalAudioPlayer() {
     setVolume,
     favorites,
     toggleFavorite,
-    frequencyData
+    frequencyData,
+    isLooping,
+    toggleLoop,
+    sessionMinutes,
+    setSessionMinutes
   } = useAudio();
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -109,12 +113,37 @@ export default function GlobalAudioPlayer() {
               className="hidden sm:block opacity-85"
             />
             <button
+              onClick={toggleLoop}
+              className={`p-2 rounded-lg border text-xs flex items-center gap-1 transition-colors ${
+                isLooping
+                  ? 'bg-[#D4AF37]/20 border-[#D4AF37]/50 text-[#D4AF37]'
+                  : 'bg-white/5 border-white/10 text-gray-400 hover:text-white'
+              }`}
+              title={isLooping ? 'Continuous Loop Enabled' : 'Enable Continuous Loop'}
+            >
+              <Repeat className="w-3.5 h-3.5" />
+              <span className="hidden md:inline text-[10px] font-mono">
+                {isLooping ? 'LOOP ON' : 'LOOP'}
+              </span>
+            </button>
+            <button
               onClick={togglePlay}
               className="w-10 h-10 rounded-full bg-gradient-to-r from-[#D4AF37] to-[#F3E5AB] text-black flex items-center justify-center hover:scale-105 transition-transform shadow-lg shadow-[#D4AF37]/20"
               aria-label={isPlaying ? 'Pause' : 'Play'}
             >
               {isPlaying ? <Pause className="w-5 h-5 fill-black" /> : <Play className="w-5 h-5 fill-black ml-0.5" />}
             </button>
+            <select
+              value={sessionMinutes}
+              onChange={(e) => setSessionMinutes(Number(e.target.value))}
+              className="bg-black/60 border border-white/10 rounded-lg px-2 py-1 text-[10px] font-mono text-gray-300 focus:outline-none focus:border-[#D4AF37]"
+              title="Extended Loop Session Timer"
+            >
+              <option value={0}>∞ Continuous</option>
+              <option value={10}>10 min Loop</option>
+              <option value={30}>30 min Loop</option>
+              <option value={60}>60 min Loop</option>
+            </select>
             <div className="text-[11px] font-mono text-emerald-400/90 hidden sm:flex items-center gap-1">
               <Activity className="w-3 h-3 animate-pulse" />
               <span>{currentTrack.verificationStatus}</span>

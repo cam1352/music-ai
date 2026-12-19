@@ -25,22 +25,24 @@ export default function RootLayout({
       </head>
       <body className="bg-[#05070B] text-gray-100 min-h-screen flex flex-col font-sans selection:bg-[#D4AF37]/30 selection:text-[#F3E5AB] relative overflow-x-hidden antialiased">
         
-        {/* Dynamic Multi-layered Ambient Light & Grid System */}
+        {/* 2045 Futuristic Psychedelic Ambient Light, Sacred Geometry & Cyber Grid */}
         <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
-          {/* Top Gold Horizon Glow */}
-          <div className="absolute -top-48 left-1/2 -translate-x-1/2 w-[1100px] h-[550px] bg-gradient-to-b from-[#D4AF37]/18 via-purple-600/12 to-transparent rounded-[100%] blur-[160px] animate-glow" />
-          
-          {/* Left Violet Ambient Orb */}
-          <div className="absolute top-1/4 -left-48 w-[600px] h-[600px] bg-purple-700/12 rounded-full blur-[180px] animate-float" />
-          
-          {/* Right Cyan Ambient Accent */}
-          <div className="absolute top-1/2 -right-48 w-[650px] h-[650px] bg-cyan-600/10 rounded-full blur-[190px]" />
-          
-          {/* Bottom Deep Amber Grounding Glow */}
-          <div className="absolute -bottom-48 left-1/3 w-[800px] h-[500px] bg-amber-600/10 rounded-full blur-[200px]" />
+          {/* Morphing Psychedelic Iridescent Plasma Nebulas */}
+          <div className="absolute -top-48 left-1/2 -translate-x-1/2 w-[1150px] h-[600px] bg-gradient-to-b from-fuchsia-500/20 via-[#D4AF37]/20 to-cyan-400/15 rounded-[100%] animate-psychedelic" />
+          <div className="absolute top-1/4 -left-48 w-[680px] h-[680px] bg-gradient-to-tr from-purple-600/22 via-pink-500/15 to-cyan-400/15 rounded-full animate-psychedelic" style={{ animationDelay: '-7s' }} />
+          <div className="absolute top-1/2 -right-48 w-[700px] h-[700px] bg-gradient-to-bl from-cyan-400/20 via-emerald-400/12 to-fuchsia-600/18 rounded-full animate-psychedelic" style={{ animationDelay: '-14s' }} />
+          <div className="absolute -bottom-48 left-1/3 w-[850px] h-[520px] bg-gradient-to-t from-amber-500/18 via-violet-600/15 to-transparent rounded-full blur-[180px] animate-glow" />
 
-          {/* Precision Cybernetic Acoustic Grid */}
-          <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff07_1px,transparent_1px),linear-gradient(to_bottom,#ffffff07_1px,transparent_1px)] bg-[size:4.5rem_4.5rem] [mask-image:radial-gradient(ellipse_70%_60%_at_50%_15%,#000_65%,transparent_100%)] opacity-70" />
+          {/* Rotating 2045 Sacred Geometry Orbital Rings */}
+          <div className="absolute top-[38%] left-1/2 w-[820px] h-[820px] rounded-full border border-cyan-400/15 animate-orbit" />
+          <div className="absolute top-[38%] left-1/2 w-[620px] h-[620px] rounded-full border border-fuchsia-400/15 border-dashed animate-orbit-reverse" />
+          <div className="absolute top-[38%] left-1/2 w-[420px] h-[420px] rounded-full border border-[#D4AF37]/20 animate-orbit" />
+
+          {/* Holographic Scanline Beam */}
+          <div className="absolute inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-cyan-400/40 to-transparent animate-scanline" />
+
+          {/* Drifting 2045 Cybernetic Acoustic Grid */}
+          <div className="absolute inset-0 bg-[linear-gradient(to_right,#22d3ee0c_1px,transparent_1px),linear-gradient(to_bottom,#d946ef0c_1px,transparent_1px)] bg-[size:4.5rem_4.5rem] [mask-image:radial-gradient(ellipse_75%_65%_at_50%_20%,#000_65%,transparent_100%)] animate-grid-drift opacity-80" />
         </div>
 
         <AudioProvider>

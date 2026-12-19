@@ -21,9 +21,12 @@ export default function StudioEngineAdminPage() {
   const { playTrack } = useAudio();
 
   // Generator states
+  const [prompt, setPrompt] = useState(
+    'Deep 432 Hz Tibetan singing bowls layered with slow Gregorian choir hums, warm rain ambiance, and gentle delta waves for deep sleep.'
+  );
   const [genre, setGenre] = useState('singing_bowls');
   const [tuningHz, setTuningHz] = useState(432.0);
-  const [durationSec, setDurationSec] = useState(20);
+  const [durationSec, setDurationSec] = useState(600);
   const [mood, setMood] = useState('calm');
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedResult, setGeneratedResult] = useState<any>(null);
@@ -49,9 +52,10 @@ export default function StudioEngineAdminPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          prompt,
           genre,
           tuning_hz: tuningHz,
-          duration_sec: durationSec,
+          duration_sec: Math.min(durationSec, 60),
           mood
         })
       });
@@ -125,6 +129,37 @@ export default function StudioEngineAdminPage() {
           </div>
 
           <div className="space-y-4 text-xs">
+            {/* AI Music Prompt Area */}
+            <div>
+              <label className="block text-gray-300 mb-1.5 font-medium flex items-center justify-between">
+                <span>AI Music Prompt (Describe how you want the music to sound)</span>
+                <span className="text-[10px] font-mono text-cyan-400">LOOPABLE ENGINE</span>
+              </label>
+              <textarea
+                rows={3}
+                value={prompt}
+                onChange={(e) => setPrompt(e.target.value)}
+                placeholder="e.g. Ethereal 432 Hz crystal singing bowls with warm Gregorian vocal drones, slow breathing rhythm, and soft nocturnal rain..."
+                className="w-full bg-[#0A0D10] border border-white/15 rounded-xl p-3.5 text-white placeholder-gray-500 focus:outline-none focus:border-[#D4AF37] leading-relaxed"
+              />
+              <div className="flex flex-wrap gap-1.5 mt-2">
+                {[
+                  { label: 'Deep Sleep Delta', text: 'Ultra-slow 432 Hz delta wave ocean swell with warm sub-bass drone for deep sleep.' },
+                  { label: 'Cathedral Chant', text: 'Sacred Gregorian vocal choir in Just Intonation 432 Hz with stone cathedral reverb.' },
+                  { label: 'Crystal Bowls', text: 'Shimmering quartz crystal and Tibetan seven-metal singing bowls tuned to 432 Hz.' },
+                ].map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => setPrompt(preset.text)}
+                    className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-[#D4AF37]/20 hover:text-[#D4AF37] border border-white/10 text-[10px] font-mono text-gray-300 transition-colors"
+                  >
+                    + {preset.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             {/* Genre */}
             <div>
               <label className="block text-gray-300 mb-1 font-medium">Acoustic Genre</label>
@@ -155,15 +190,17 @@ export default function StudioEngineAdminPage() {
               </div>
 
               <div>
-                <label className="block text-gray-300 mb-1 font-medium">Duration (Seconds)</label>
+                <label className="block text-gray-300 mb-1 font-medium">Loop Session Duration</label>
                 <select
                   value={durationSec}
                   onChange={(e) => setDurationSec(Number(e.target.value))}
                   className="w-full bg-[#0A0D10] border border-white/10 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-[#D4AF37]"
                 >
-                  <option value={15}>15 Seconds (Preview)</option>
-                  <option value={30}>30 Seconds (Master Snippet)</option>
-                  <option value={60}>60 Seconds (Full Loop)</option>
+                  <option value={300}>5 Minutes (Seamless Loop)</option>
+                  <option value={600}>10 Minutes (Seamless Loop)</option>
+                  <option value={1200}>20 Minutes (Seamless Loop)</option>
+                  <option value={1800}>30 Minutes (Seamless Loop)</option>
+                  <option value={3600}>60 Minutes (Extended Loop)</option>
                 </select>
               </div>
             </div>

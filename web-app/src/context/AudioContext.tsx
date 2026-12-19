@@ -20,6 +20,10 @@ interface AudioContextType {
   frequencyData: Uint8Array | null;
   history: string[];
   playbackError: string | null;
+  isLooping: boolean;
+  toggleLoop: () => void;
+  sessionMinutes: number;
+  setSessionMinutes: (mins: number) => void;
 }
 
 const AudioPlayerContext = createContext<AudioContextType | undefined>(undefined);
@@ -34,6 +38,29 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
   const [history, setHistory] = useState<string[]>(['tibetan-bowl-resonance']);
   const [frequencyData, setFrequencyData] = useState<Uint8Array | null>(null);
   const [playbackError, setPlaybackError] = useState<string | null>(null);
+  const [isLooping, setIsLooping] = useState<boolean>(true);
+  const [sessionMinutes, setSessionMinutes] = useState<number>(0); // 0 = infinite loop
+  const sessionTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const toggleLoop = () => setIsLooping((prev) => !prev);
+
+  useEffect(() => {
+    if (sessionTimeoutRef.current) {
+      clearTimeout(sessionTimeoutRef.current);
+      sessionTimeoutRef.current = null;
+    }
+    if (isPlaying && sessionMinutes > 0) {
+      sessionTimeoutRef.current = setTimeout(() => {
+        if (audioRef.current) {
+          audioRef.current.pause();
+          setIsPlaying(false);
+        }
+      }, sessionMinutes * 60 * 1000);
+    }
+    return () => {
+      if (sessionTimeoutRef.current) clearTimeout(sessionTimeoutRef.current);
+    };
+  }, [isPlaying, sessionMinutes]);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
@@ -190,18 +217,25 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
         toggleFavorite,
         frequencyData,
         history,
-        playbackError
+        playbackError,
+        isLooping,
+        toggleLoop,
+        sessionMinutes,
+        setSessionMinutes
       }}
     >
       <audio
         ref={audioRef}
         src={currentTrack?.audioUrl || '/audio/tibetan_bowl_432hz.wav'}
         preload="auto"
+        loop={isLooping}
         onTimeUpdate={() => audioRef.current && setCurrentTime(audioRef.current.currentTime)}
         onLoadedMetadata={() => audioRef.current && setDuration(audioRef.current.duration)}
         onPlay={() => setIsPlaying(true)}
         onPause={() => setIsPlaying(false)}
-        onEnded={() => setIsPlaying(false)}
+        onEnded={() => {
+          if (!isLooping) setIsPlaying(false);
+        }}
         onError={(e) => {
           console.error('Audio element error:', e);
           setPlaybackError('Audio load error: file missing or format unsupported.');
