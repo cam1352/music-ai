@@ -13,7 +13,7 @@ export interface Track {
   frequencyFocus: string;
   verificationStatus: 'Verified A4=432 Hz' | 'Standard A4=440 Hz';
   scientificTag: string;
-  youtubeUrl: string;
+  youtubeUrl?: string;
 }
 
 export const TRACK_CATALOG: Track[] = [
