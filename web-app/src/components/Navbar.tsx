@@ -40,21 +40,34 @@ export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <nav className="sticky top-0 z-40 bg-[#07090D]/85 backdrop-blur-xl border-b border-[#D4AF37]/20 shadow-2xl">
+    <nav className="sticky top-0 z-40 bg-[#060114]/80 backdrop-blur-xl border-b border-fuchsia-500/25 shadow-[0_4px_30px_rgba(255,0,229,0.12)]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           
-          {/* Brand Logo - ULTRASOUND RECORDS */}
+          {/* Brand Logo - 2045 Holographic Sonic Prism */}
           <Link href="/" className="flex items-center gap-3 group">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#D4AF37] via-[#F3E5AB] to-[#8C6D23] flex items-center justify-center text-black font-extrabold shadow-lg shadow-[#D4AF37]/30 group-hover:scale-105 transition-transform">
-              <span className="font-serif text-xl tracking-tighter">US</span>
+            <div className="relative w-11 h-11 rounded-2xl bg-gradient-to-br from-[#00F0FF] via-[#8B5CF6] to-[#FF00E5] p-[2px] shadow-[0_0_25px_rgba(255,0,229,0.45)] group-hover:scale-105 transition-transform">
+              <div className="w-full h-full rounded-[14px] bg-[#060114] flex items-center justify-center">
+                <svg className="w-6 h-6" viewBox="0 0 32 32" fill="none">
+                  <defs>
+                    <linearGradient id="prismGrad" x1="0" y1="0" x2="32" y2="32">
+                      <stop offset="0%" stopColor="#00F0FF" />
+                      <stop offset="50%" stopColor="#A855F7" />
+                      <stop offset="100%" stopColor="#FF00E5" />
+                    </linearGradient>
+                  </defs>
+                  <polygon points="16,3 29,26 3,26" stroke="url(#prismGrad)" strokeWidth="2.2" fill="rgba(168,85,247,0.15)" />
+                  <path d="M9 19 C11.5 14, 13.5 22, 16 16 C18.5 10, 20.5 21, 23 18" stroke="#00F0FF" strokeWidth="2" strokeLinecap="round" fill="none" />
+                  <circle cx="16" cy="11" r="2" fill="#FF00E5" />
+                </svg>
+              </div>
             </div>
             <div>
-              <span className="text-xl font-serif font-black tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-white via-amber-200 to-[#D4AF37]">
+              <span className="text-xl font-serif font-black tracking-wider gold-gradient-text">
                 ULTRASOUND
               </span>
-              <span className="block text-[9px] uppercase tracking-[0.25em] text-[#D4AF37] font-mono">
-                RECORDS & 432 HZ STUDIOS
+              <span className="block text-[9px] uppercase tracking-[0.28em] text-cyan-300 font-mono">
+                2045 • 432 HZ SONIC LABEL
               </span>
             </div>
           </Link>
@@ -70,7 +83,7 @@ export default function Navbar() {
                   href={link.href}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 ${
                     isActive
-                      ? 'bg-[#D4AF37]/20 text-[#D4AF37] border border-[#D4AF37]/40 shadow-sm'
+                      ? 'bg-fuchsia-500/20 text-cyan-300 border border-cyan-400/40 shadow-[0_0_15px_rgba(0,240,255,0.2)]'
                       : 'text-gray-300 hover:text-white hover:bg-white/5'
                   }`}
                 >
@@ -92,7 +105,7 @@ export default function Navbar() {
             </Link>
             <Link
               href="/admin"
-              className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-gradient-to-r from-[#D4AF37] to-[#B38F2C] text-black hover:opacity-90 shadow-md shadow-[#D4AF37]/25 transition-all flex items-center gap-1.5"
+              className="gold-gradient-btn px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5"
             >
               <Sliders className="w-3.5 h-3.5" />
               Studio Engine

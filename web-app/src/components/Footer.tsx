@@ -3,16 +3,21 @@ import { ShieldCheck, Sparkles, BookOpen, Radio, Video } from 'lucide-react';
 
 export default function Footer() {
   return (
-    <footer className="bg-[#05070A] border-t border-[#D4AF37]/20 text-gray-400 py-12 px-4 sm:px-6 lg:px-8 pb-28 relative z-20">
+    <footer className="bg-[#04010D]/90 border-t border-fuchsia-500/25 text-gray-400 py-12 px-4 sm:px-6 lg:px-8 pb-28 relative z-20 backdrop-blur-xl">
       <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-8">
         
         {/* Brand column */}
         <div className="space-y-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#D4AF37] to-[#8C6D23] flex items-center justify-center text-black font-serif font-black text-sm shadow-md shadow-[#D4AF37]/20">
-              US
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#00F0FF] via-[#8B5CF6] to-[#FF00E5] p-[2px] shadow-[0_0_20px_rgba(255,0,229,0.4)]">
+              <div className="w-full h-full rounded-[10px] bg-[#060114] flex items-center justify-center">
+                <svg className="w-5 h-5" viewBox="0 0 32 32" fill="none">
+                  <polygon points="16,3 29,26 3,26" stroke="#00F0FF" strokeWidth="2.4" fill="rgba(255,0,229,0.18)" />
+                  <circle cx="16" cy="14" r="2.5" fill="#FF00E5" />
+                </svg>
+              </div>
             </div>
-            <span className="font-serif text-lg font-black text-white tracking-wider">
+            <span className="font-serif text-lg font-black gold-gradient-text tracking-wider">
               ULTRASOUND RECORDS
             </span>
           </div>
