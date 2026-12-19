@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useAudio } from '@/context/AudioContext';
+import { TRACK_CATALOG } from '@/data/tracks';
 import {
   Radio,
   Video,
@@ -381,13 +382,19 @@ export default function RecordLabelPage() {
                   </button>
                 </div>
 
-                <div className="pt-3 border-t border-white/5 flex items-center justify-between text-xs">
+                <div className="pt-3 border-t border-white/5 flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span className="text-emerald-400 font-mono flex items-center gap-1.5 text-[11px]">
                     <CheckCircle2 className="w-3.5 h-3.5" /> {account.connectedAt}
                   </span>
-                  <span className="text-gray-400 text-[11px] font-mono">
-                    Upload Privacy: <strong className="text-white uppercase">{account.privacyStatus}</strong>
-                  </span>
+                  <a
+                    href={`https://www.youtube.com/${account.handle}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-2.5 py-1 rounded-lg bg-red-600/20 hover:bg-red-600/35 text-red-300 border border-red-500/30 font-mono text-[11px] flex items-center gap-1 transition-colors"
+                  >
+                    <span>Open Channel</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
                 </div>
               </div>
             ))}
@@ -594,6 +601,63 @@ Recorded with authentic seven-metal Tibetan singing bowls with resonant overtone
               </div>
             </div>
           )}
+          {/* Master Track List & YouTube Links */}
+          <div className="glass-card rounded-3xl p-6 sm:p-8 border border-white/10 space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/10 pb-4">
+              <div>
+                <h3 className="text-xl font-serif font-bold text-white">
+                  Master Catalogue & YouTube Links ({TRACK_CATALOG.length} Tracks)
+                </h3>
+                <p className="text-xs text-gray-400">
+                  Stream any master recording or jump directly to its YouTube release channel.
+                </p>
+              </div>
+              <Link
+                href="/listen"
+                className="text-xs font-mono text-cyan-300 hover:underline flex items-center gap-1"
+              >
+                Full Searchable Library <ChevronRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+
+            <div className="space-y-2.5">
+              {TRACK_CATALOG.map((track) => (
+                <div
+                  key={track.id}
+                  className="bg-black/45 p-3.5 rounded-2xl border border-white/5 hover:border-cyan-400/35 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <button
+                      onClick={() => playTrack(track)}
+                      className="w-9 h-9 rounded-xl gold-gradient-btn flex items-center justify-center shrink-0"
+                      title={`Play ${track.title}`}
+                    >
+                      <Play className="w-4 h-4 fill-white text-white ml-0.5" />
+                    </button>
+                    <div className="min-w-0">
+                      <h4 className="text-sm font-semibold text-white truncate">{track.title}</h4>
+                      <p className="text-[11px] text-gray-400 font-mono truncate">
+                        {track.artist} • {track.tuning} • {track.duration}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <a
+                      href={track.youtubeUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-3 py-1.5 rounded-xl bg-red-600/20 hover:bg-red-600/35 text-red-300 border border-red-500/30 text-xs font-mono flex items-center gap-1.5 transition-colors"
+                    >
+                      <Video className="w-3.5 h-3.5 text-red-400" />
+                      <span>YouTube Link</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       )}
 
