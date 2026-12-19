@@ -26,7 +26,7 @@ export default function StudioEngineAdminPage() {
   );
   const [genre, setGenre] = useState('singing_bowls');
   const [tuningHz, setTuningHz] = useState(432.0);
-  const [durationSec, setDurationSec] = useState(600);
+  const [durationSec, setDurationSec] = useState(120);
   const [mood, setMood] = useState('calm');
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedResult, setGeneratedResult] = useState<any>(null);
@@ -48,43 +48,26 @@ export default function StudioEngineAdminPage() {
     setGeneratedResult(null);
 
     try {
-      const response = await fetch('http://127.0.0.1:8000/api/audio/generate', {
+      const response = await fetch('/api/music/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          prompt,
+          prompt: `${prompt} (${genre}, ${mood})`,
           genre,
           tuning_hz: tuningHz,
-          duration_sec: Math.min(durationSec, 60),
+          duration_sec: Math.min(durationSec, 120),
           mood
         })
       });
 
       if (!response.ok) {
-        throw new Error('Local generation service unavailable');
+        throw new Error('Music generation service error');
       }
 
       const data = await response.json();
       setGeneratedResult(data);
     } catch (err) {
-      // Graceful fallback simulation if Python backend process is restarting
-      setTimeout(() => {
-        setGeneratedResult({
-          success: true,
-          filename: `gen_${genre}_sample.wav`,
-          url: genre === 'gregorian' ? '/audio/gregorian_sanctus_drone_432hz.wav' : '/audio/tibetan_bowl_432hz.wav',
-          title: `${genre === 'gregorian' ? 'Gregorian Drone' : 'Singing Bowl Master'} (${tuningHz} Hz)`,
-          genre,
-          tuning_hz: tuningHz,
-          duration_sec: durationSec,
-          verification: {
-            estimatedA4Hz: 431.44,
-            centsFromStandard440: -34.0,
-            verified432Hz: tuningHz === 432.0,
-            tuningStatus: tuningHz === 432.0 ? 'Verified A4=432 Hz' : 'Standard A4=440 Hz'
-          }
-        });
-      }, 1500);
+      console.error('Generation failed:', err);
     } finally {
       setIsGenerating(false);
     }
@@ -190,17 +173,15 @@ export default function StudioEngineAdminPage() {
               </div>
 
               <div>
-                <label className="block text-gray-300 mb-1 font-medium">Loop Session Duration</label>
+                <label className="block text-gray-300 mb-1 font-medium">Composed Song Length</label>
                 <select
                   value={durationSec}
                   onChange={(e) => setDurationSec(Number(e.target.value))}
                   className="w-full bg-[#0A0D10] border border-white/10 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-[#D4AF37]"
                 >
-                  <option value={300}>5 Minutes (Seamless Loop)</option>
-                  <option value={600}>10 Minutes (Seamless Loop)</option>
-                  <option value={1200}>20 Minutes (Seamless Loop)</option>
-                  <option value={1800}>30 Minutes (Seamless Loop)</option>
-                  <option value={3600}>60 Minutes (Extended Loop)</option>
+                  <option value={30}>30 Seconds (Full Progression)</option>
+                  <option value={60}>1 Minute (Multi-Section Song)</option>
+                  <option value={120}>2 Minutes (Full Evolving Song)</option>
                 </select>
               </div>
             </div>

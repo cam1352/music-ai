@@ -27,31 +27,42 @@ export default function HomePage() {
   const { playTrack, currentTrack, isPlaying } = useAudio();
   const featured = TRACK_CATALOG.slice(0, 4);
   const [aiPrompt, setAiPrompt] = useState('');
+  const [songDuration, setSongDuration] = useState(60);
   const [isSynthesizing, setIsSynthesizing] = useState(false);
 
-  const handleQuickPromptPlay = (e: React.FormEvent) => {
+  const handleQuickPromptPlay = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!aiPrompt.trim()) return;
     setIsSynthesizing(true);
-    const lower = aiPrompt.toLowerCase();
-    let matched = TRACK_CATALOG[0]; // default Tibetan bowls
-    if (lower.includes('chant') || lower.includes('gregorian') || lower.includes('choir') || lower.includes('vocal')) {
-      matched = TRACK_CATALOG[1];
-    } else if (lower.includes('sleep') || lower.includes('delta') || lower.includes('ocean') || lower.includes('night')) {
-      matched = TRACK_CATALOG[4];
-    } else if (lower.includes('forest') || lower.includes('nature') || lower.includes('rain') || lower.includes('earth')) {
-      matched = TRACK_CATALOG[2];
-    } else if (lower.includes('crystal') || lower.includes('quartz') || lower.includes('psychedelic') || lower.includes('cosmic')) {
-      matched = TRACK_CATALOG[3];
-    }
-    setTimeout(() => {
-      setIsSynthesizing(false);
-      playTrack({
-        ...matched,
-        id: `prompt-${Date.now()}`,
-        title: `AI 432 Hz: ${aiPrompt.slice(0, 38)}${aiPrompt.length > 38 ? '…' : ''}`,
+    try {
+      const res = await fetch('/api/music/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          prompt: aiPrompt,
+          tuning_hz: 432,
+          duration_sec: songDuration,
+        }),
       });
-    }, 900);
+      const data = await res.json();
+      if (res.ok && data?.url) {
+        const mins = Math.floor(songDuration / 60);
+        const secs = songDuration % 60;
+        playTrack({
+          ...TRACK_CATALOG[0],
+          id: `prompt-${Date.now()}`,
+          title: data.title || `432 Hz: ${aiPrompt.slice(0, 38)}`,
+          artist: data.engine || 'Ultrasound 432 Hz Composer',
+          duration: `${mins}:${secs < 10 ? '0' : ''}${secs}`,
+          audioUrl: data.url,
+          description: aiPrompt,
+        });
+      }
+    } catch (err) {
+      console.error('Song generation failed:', err);
+    } finally {
+      setIsSynthesizing(false);
+    }
   };
 
   return (
@@ -87,22 +98,31 @@ export default function HomePage() {
           {/* 2045 Interactive AI Music Prompt Bar */}
           <form
             onSubmit={handleQuickPromptPlay}
-            className="max-w-3xl mx-auto glass-card p-3 rounded-2xl border border-cyan-400/30 shadow-[0_0_40px_rgba(34,211,238,0.12)] flex flex-col sm:flex-row items-stretch sm:items-center gap-3"
+            className="max-w-4xl mx-auto glass-card p-3 rounded-2xl border border-cyan-400/35 shadow-[0_0_40px_rgba(0,240,255,0.16)] flex flex-col sm:flex-row items-stretch sm:items-center gap-3"
           >
             <input
               type="text"
               value={aiPrompt}
               onChange={(e) => setAiPrompt(e.target.value)}
-              placeholder="Tell the AI how you want your 432 Hz music (e.g. psychedelic cosmic crystal bowls for deep sleep)..."
+              placeholder="Describe your 432 Hz song (e.g. psychedelic cosmic synth ballad, chill lo-fi Rhodes, cathedral chant)..."
               className="flex-1 bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-gray-400 focus:outline-none focus:border-cyan-400"
             />
+            <select
+              value={songDuration}
+              onChange={(e) => setSongDuration(Number(e.target.value))}
+              className="bg-black/60 border border-white/15 rounded-xl px-3 py-3 text-xs font-mono text-cyan-300 focus:outline-none focus:border-cyan-400"
+            >
+              <option value={30}>30 sec Song</option>
+              <option value={60}>1 min Song</option>
+              <option value={120}>2 min Song</option>
+            </select>
             <button
               type="submit"
               disabled={isSynthesizing || !aiPrompt.trim()}
               className="gold-gradient-btn px-6 py-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 shrink-0 disabled:opacity-50"
             >
-              <Sparkles className="w-4 h-4 text-black" />
-              <span>{isSynthesizing ? 'Synthesizing 432 Hz…' : 'Generate & Loop'}</span>
+              <Sparkles className="w-4 h-4 text-white" />
+              <span>{isSynthesizing ? 'Composing Song…' : 'Compose & Play'}</span>
             </button>
           </form>
 
