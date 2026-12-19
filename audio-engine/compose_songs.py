@@ -204,7 +204,7 @@ def main():
                 (8.0, 74, 1.5), (9.5, 76, 1.0), (10.5, 79, 1.5), (12.0, 76, 1.5), (13.5, 74, 1.0), (14.5, 71, 1.5)],
         arpeggio_pattern=[0, 2, 1, 3, 2, 4, 3, 1],
         add_beats=True,
-        repeats=2,
+        repeats=5,
     )
     compose_song(
         "gregorian_sanctus_drone_432hz.wav",
@@ -214,7 +214,7 @@ def main():
                 (8.0, 72, 2.0), (10.0, 74, 1.0), (11.0, 77, 1.0), (12.0, 79, 2.0), (14.0, 76, 2.0)],
         arpeggio_pattern=[0, 1, 2, 3, 4, 3, 2, 1],
         add_beats=False,
-        repeats=2,
+        repeats=5,
     )
     compose_song(
         "harmonic_forest_432hz.wav",
@@ -224,7 +224,7 @@ def main():
                 (8.0, 83, 1.5), (9.5, 81, 1.0), (10.5, 79, 1.5), (12.0, 78, 2.0), (14.0, 74, 2.0)],
         arpeggio_pattern=[0, 2, 3, 4, 3, 2, 1, 3],
         add_beats=True,
-        repeats=2,
+        repeats=6,
     )
     compose_song(
         "quartz_crystal_harmony_432hz.wav",
@@ -234,7 +234,7 @@ def main():
                 (8.0, 81, 1.5), (9.5, 83, 1.0), (10.5, 85, 1.5), (12.0, 83, 1.5), (13.5, 80, 2.5)],
         arpeggio_pattern=[0, 1, 3, 2, 4, 3, 1, 2],
         add_beats=True,
-        repeats=2,
+        repeats=6,
     )
     compose_song(
         "sleep_delta_ocean_432hz.wav",
@@ -244,7 +244,7 @@ def main():
                 (8.0, 69, 2.0), (10.0, 72, 2.0), (12.0, 71, 2.0), (14.0, 67, 2.0)],
         arpeggio_pattern=[0, 1, 2, 3, 2, 1, 3, 4],
         add_beats=False,
-        repeats=2,
+        repeats=4,
     )
     print("All 5 musical 432 Hz songs composed!")
 

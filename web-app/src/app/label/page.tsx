@@ -224,7 +224,7 @@ export default function RecordLabelPage() {
       if (e.data.size > 0) chunks.push(e.data);
     };
 
-    const recordDurationMs = Math.min(10000, Math.floor(audioBuffer.duration * 1000));
+    const recordDurationMs = Math.min(60000, Math.floor(audioBuffer.duration * 1000));
     let frame = 0;
     const drawInterval = setInterval(() => {
       frame++;
@@ -289,7 +289,7 @@ export default function RecordLabelPage() {
     setUploadedYoutubeUrl(null);
     try {
       const track = TRACK_CATALOG.find((t) => t.id === selectedTrackId) || TRACK_CATALOG[0];
-      setUploadStage('Rendering 432 Hz animated video (10s)...');
+      setUploadStage('Rendering full 1-minute 432 Hz animated video...');
       const videoBlob = await renderAnimatedAudioVideo(track.audioUrl, videoTitle);
 
       setUploadStage('Uploading directly to your YouTube channel...');
