@@ -103,7 +103,14 @@ export async function GET(request: NextRequest) {
 
     const response = NextResponse.redirect(labelUrl);
 
-    // Store refresh/access token in an httpOnly cookie for subsequent uploads
+    // Store access & refresh tokens in httpOnly cookies for real YouTube uploads
+    response.cookies.set('yt_access_token', tokenData.access_token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/',
+      maxAge: Number(tokenData.expires_in) || 3500,
+    });
     if (tokenData.refresh_token) {
       response.cookies.set('yt_refresh_token', tokenData.refresh_token, {
         httpOnly: true,

@@ -78,7 +78,18 @@ export default function RecordLabelPage() {
 
   // Dispatch / Publishing states
   const [selectedChannelId, setSelectedChannelId] = useState<string>('yt-1');
+  const [selectedTrackId, setSelectedTrackId] = useState<string>(TRACK_CATALOG[0].id);
+  const [videoTitle, setVideoTitle] = useState<string>(
+    '432 Hz Aura of Silence | Authentic Tibetan Singing Bowl Deep Meditation [Ultrasound Records]'
+  );
+  const [videoDescription, setVideoDescription] = useState<string>(
+    `Experience deep somatic calm with this master recording tuned to A4 = 432 Hz (Verdi Tuning, -31.77 cents).\n\n🎵 Stream lossless on Ultrasound Records: https://ultrasoundlabel.com\n✨ Tuning: Mathematically Verified A4 = 432 Hz\n#432Hz #SingingBowls #MeditationMusic #UltrasoundRecords #DeepSleep`
+  );
+  const [privacyStatus, setPrivacyStatus] = useState<'unlisted' | 'public' | 'private'>('unlisted');
   const [isPublishing, setIsPublishing] = useState(false);
+  const [uploadStage, setUploadStage] = useState<string>('');
+  const [uploadedYoutubeUrl, setUploadedYoutubeUrl] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [published, setPublished] = useState(false);
   const [oauthBanner, setOauthBanner] = useState<{
     type: 'success' | 'setup' | 'error';
@@ -178,12 +189,130 @@ export default function RecordLabelPage() {
     setYoutubeAccounts(youtubeAccounts.filter(a => a.id !== id));
   };
 
-  const handleApprove = () => {
+  const renderAnimatedAudioVideo = async (audioUrl: string, title: string): Promise<Blob> => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1280;
+    canvas.height = 720;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas not supported');
+
+    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+    const audioCtx = new AudioCtx();
+    const res = await fetch(audioUrl);
+    const arrayBuf = await res.arrayBuffer();
+    const audioBuffer = await audioCtx.decodeAudioData(arrayBuf);
+
+    const dest = audioCtx.createMediaStreamDestination();
+    const source = audioCtx.createBufferSource();
+    source.buffer = audioBuffer;
+    source.connect(dest);
+
+    const canvasStream = canvas.captureStream(24);
+    const combinedStream = new MediaStream([
+      ...canvasStream.getVideoTracks(),
+      ...dest.stream.getAudioTracks(),
+    ]);
+
+    const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus')
+      ? 'video/webm;codecs=vp8,opus'
+      : 'video/webm';
+    const recorder = new MediaRecorder(combinedStream, { mimeType, videoBitsPerSecond: 1500000 });
+    const chunks: Blob[] = [];
+    recorder.ondataavailable = (e) => {
+      if (e.data.size > 0) chunks.push(e.data);
+    };
+
+    const recordDurationMs = Math.min(10000, Math.floor(audioBuffer.duration * 1000));
+    let frame = 0;
+    const drawInterval = setInterval(() => {
+      frame++;
+      const hue = (frame * 2) % 360;
+      const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+      grad.addColorStop(0, '#060114');
+      grad.addColorStop(0.5, `hsl(${(hue + 260) % 360}, 70%, 16%)`);
+      grad.addColorStop(1, `hsl(${(hue + 190) % 360}, 80%, 12%)`);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Animated 2045 sacred orbital rings
+      ctx.save();
+      ctx.translate(canvas.width / 2, canvas.height / 2);
+      for (let r = 0; r < 3; r++) {
+        ctx.beginPath();
+        ctx.strokeStyle = r === 0 ? 'rgba(0,240,255,0.45)' : r === 1 ? 'rgba(255,0,229,0.4)' : 'rgba(212,175,55,0.45)';
+        ctx.lineWidth = 3;
+        ctx.arc(0, 0, 120 + r * 65 + Math.sin(frame * 0.08 + r) * 12, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      ctx.fillStyle = '#00F0FF';
+      ctx.font = 'bold 24px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('ULTRASOUND RECORDS • A4 = 432 HZ VERIFIED', canvas.width / 2, 120);
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 46px serif';
+      ctx.fillText(title.slice(0, 44), canvas.width / 2, canvas.height / 2 + 12);
+
+      ctx.fillStyle = '#E2E8F0';
+      ctx.font = '20px monospace';
+      ctx.fillText('ultrasoundlabel.com', canvas.width / 2, canvas.height - 80);
+    }, 42);
+
+    return new Promise((resolve, reject) => {
+      recorder.onstop = () => {
+        clearInterval(drawInterval);
+        audioCtx.close().catch(() => {});
+        resolve(new Blob(chunks, { type: mimeType }));
+      };
+      recorder.onerror = (err) => {
+        clearInterval(drawInterval);
+        reject(err);
+      };
+      recorder.start();
+      source.start(0);
+      setTimeout(() => {
+        try {
+          source.stop();
+        } catch {}
+        if (recorder.state !== 'inactive') recorder.stop();
+      }, recordDurationMs);
+    });
+  };
+
+  const handleApprove = async () => {
     setIsPublishing(true);
-    setTimeout(() => {
-      setIsPublishing(false);
+    setUploadError(null);
+    setUploadedYoutubeUrl(null);
+    try {
+      const track = TRACK_CATALOG.find((t) => t.id === selectedTrackId) || TRACK_CATALOG[0];
+      setUploadStage('Rendering 432 Hz animated video (10s)...');
+      const videoBlob = await renderAnimatedAudioVideo(track.audioUrl, videoTitle);
+
+      setUploadStage('Uploading directly to your YouTube channel...');
+      const formData = new FormData();
+      formData.append('video', videoBlob, `${track.id}_432hz.webm`);
+      formData.append('title', videoTitle);
+      formData.append('description', videoDescription);
+      formData.append('privacyStatus', privacyStatus);
+
+      const res = await fetch('/api/youtube/upload', {
+        method: 'POST',
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok || !data.youtubeUrl) {
+        throw new Error(data.error || 'YouTube upload failed');
+      }
+      setUploadedYoutubeUrl(data.youtubeUrl);
       setPublished(true);
-    }, 2800);
+    } catch (err: any) {
+      setUploadError(err?.message || 'Could not upload to YouTube. Make sure you are signed in with Google.');
+    } finally {
+      setIsPublishing(false);
+      setUploadStage('');
+    }
   };
 
   return (
@@ -464,6 +593,43 @@ export default function RecordLabelPage() {
                     </div>
                   </div>
 
+                  {/* Track & Privacy Selectors */}
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-mono text-gray-400 uppercase tracking-wider block">
+                      Select Master Audio Track to Upload
+                    </label>
+                    <select
+                      value={selectedTrackId}
+                      onChange={(e) => {
+                        setSelectedTrackId(e.target.value);
+                        const t = TRACK_CATALOG.find((x) => x.id === e.target.value);
+                        if (t) setVideoTitle(`432 Hz ${t.title} | ${t.artist} [Ultrasound Records]`);
+                      }}
+                      className="w-full bg-black/50 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#D4AF37]"
+                    >
+                      {TRACK_CATALOG.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.title} ({t.tuning})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-mono text-gray-400 uppercase tracking-wider block">
+                      YouTube Video Privacy
+                    </label>
+                    <select
+                      value={privacyStatus}
+                      onChange={(e) => setPrivacyStatus(e.target.value as 'unlisted' | 'public' | 'private')}
+                      className="w-full bg-black/50 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#D4AF37]"
+                    >
+                      <option value="unlisted">Unlisted (Recommended for first test)</option>
+                      <option value="public">Public (Live to everyone)</option>
+                      <option value="private">Private (Only visible to you)</option>
+                    </select>
+                  </div>
+
                   {/* Channel Selector for this release */}
                   <div className="space-y-1.5">
                     <label className="text-xs font-mono text-gray-400 uppercase tracking-wider block">
@@ -492,18 +658,14 @@ export default function RecordLabelPage() {
                     <div className="bg-black/50 p-4 rounded-2xl border border-white/10 space-y-3">
                       <input
                         type="text"
-                        defaultValue="432 Hz Aura of Silence | Authentic Tibetan Singing Bowl Deep Meditation [4K 60FPS]"
+                        value={videoTitle}
+                        onChange={(e) => setVideoTitle(e.target.value)}
                         className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-2.5 text-sm font-semibold text-white focus:outline-none focus:border-[#D4AF37]"
                       />
                       <textarea
                         rows={4}
-                        defaultValue={`Experience deep somatic calm with this master recording tuned to A4 = 432 Hz (Verdi Tuning, -31.77 cents). 
-
-Recorded with authentic seven-metal Tibetan singing bowls with resonant overtones at 216 Hz, 595 Hz, and 1167 Hz.
-
-🎵 Stream lossless on Ultrasound Records: https://ultrasoundlabel.com
-✨ Tuning: Mathematically Verified A4 = 432 Hz
-#432Hz #SingingBowls #MeditationMusic #UltrasoundRecords #DeepSleep`}
+                        value={videoDescription}
+                        onChange={(e) => setVideoDescription(e.target.value)}
                         className="w-full bg-black/50 border border-white/10 rounded-xl p-3 text-xs text-gray-300 leading-relaxed focus:outline-none focus:border-[#D4AF37]"
                       />
                     </div>
@@ -539,9 +701,14 @@ Recorded with authentic seven-metal Tibetan singing bowls with resonant overtone
 
               {/* Action Buttons with Human-In-The-Loop Approval */}
               <div className="bg-black/60 p-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4">
-                <div className="text-xs text-gray-400 flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                  <span>Human-assisted bot: Distribution is paused until your explicit approval.</span>
+                <div className="text-xs text-gray-400 flex flex-col gap-1">
+                  <div className="flex items-center gap-2">
+                    <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <span>{uploadStage || 'Human-assisted bot: Renders video & uploads directly to your connected YouTube channel.'}</span>
+                  </div>
+                  {uploadError && (
+                    <span className="text-red-400 font-mono text-[11px]">{uploadError}</span>
+                  )}
                 </div>
 
                 <div className="flex items-center gap-3 w-full sm:w-auto">
@@ -585,19 +752,25 @@ Recorded with authentic seven-metal Tibetan singing bowls with resonant overtone
               <p className="text-xs text-gray-300 max-w-xl mx-auto leading-relaxed">
                 "Aura of Silence (Tibetan Master Bowl)" is now processing on <strong>{youtubeAccounts.find(a => a.id === selectedChannelId)?.channelName}</strong> in 4K 60FPS. Metadata synced across streaming queues.
               </p>
-              <div className="pt-2 flex justify-center gap-3">
+              <div className="pt-2 flex flex-wrap justify-center gap-3">
+                {uploadedYoutubeUrl && (
+                  <a
+                    href={uploadedYoutubeUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-6 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs flex items-center gap-2 shadow-lg"
+                  >
+                    <Video className="w-4 h-4" />
+                    <span>Watch Live on YouTube</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                )}
                 <button
                   onClick={() => setPublished(false)}
                   className="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs border border-white/15"
                 >
-                  Load Next Track in Queue
+                  Upload Another Track
                 </button>
-                <Link
-                  href="/listen"
-                  className="px-5 py-2.5 rounded-xl bg-[#D4AF37] text-black font-semibold text-xs"
-                >
-                  View in Master Catalogue
-                </Link>
               </div>
             </div>
           )}
