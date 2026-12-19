@@ -1,7 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
 
+function findEnv(keywords: string[]): string | undefined {
+  for (const [k, v] of Object.entries(process.env)) {
+    const lower = k.toLowerCase();
+    if (v && keywords.every((kw) => lower.includes(kw))) {
+      return v.trim();
+    }
+  }
+  return undefined;
+}
+
 export async function GET(request: NextRequest) {
-  const clientId = process.env.GOOGLE_CLIENT_ID || process.env.google_client_id;
+  const clientId =
+    process.env.GOOGLE_CLIENT_ID ||
+    process.env.google_client_id ||
+    findEnv(['google', 'id']);
   const origin = process.env.NEXT_PUBLIC_APP_URL || request.nextUrl.origin;
   const redirectUri = `${origin}/api/auth/youtube/callback`;
 
