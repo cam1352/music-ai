@@ -49,23 +49,13 @@ export default function RecordLabelPage() {
   const [youtubeAccounts, setYoutubeAccounts] = useState<YouTubeAccount[]>([
     {
       id: 'yt-1',
-      channelName: 'Ultrasound Records Official (432 Hz)',
-      handle: '@UltrasoundRecords',
-      subscriberCount: '128.4K',
+      channelName: 'Ultrasound Records',
+      handle: '@Ultrasound-recordlabel',
+      subscriberCount: 'Live Channel',
       avatarUrl: 'https://images.unsplash.com/photo-1518241353330-0f7941c2d9b5?auto=format&fit=crop&w=200&q=80',
       privacyStatus: 'public',
       connectedAt: 'Active (OAuth 2.0 Connected)',
       isPrimary: true
-    },
-    {
-      id: 'yt-2',
-      channelName: 'Soma Sanctum Meditations',
-      handle: '@SomaSanctum432',
-      subscriberCount: '44.2K',
-      avatarUrl: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=200&q=80',
-      privacyStatus: 'public',
-      connectedAt: 'Active (OAuth 2.0 Connected)',
-      isPrimary: false
     }
   ]);
 

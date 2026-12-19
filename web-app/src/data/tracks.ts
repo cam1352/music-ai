@@ -32,7 +32,7 @@ export const TRACK_CATALOG: Track[] = [
     frequencyFocus: '216 Hz Fundamental / 432 Hz Octave Ring',
     verificationStatus: 'Verified A4=432 Hz',
     scientificTag: 'Vagal Nerve Relaxation & Heart Rate Coherence',
-    youtubeUrl: 'https://www.youtube.com/@UltrasoundRecords'
+    youtubeUrl: 'https://www.youtube.com/@Ultrasound-recordlabel'
   },
   {
     id: 'gregorian-sanctus-drone',
@@ -49,7 +49,7 @@ export const TRACK_CATALOG: Track[] = [
     frequencyFocus: '108 Hz Bass Drone / Formant Vowel Resonance',
     verificationStatus: 'Verified A4=432 Hz',
     scientificTag: 'Resonance Breathing (~6 breaths/min)',
-    youtubeUrl: 'https://www.youtube.com/@UltrasoundRecords'
+    youtubeUrl: 'https://www.youtube.com/@Ultrasound-recordlabel'
   },
   {
     id: 'harmonic-forest-schumann',
@@ -66,7 +66,7 @@ export const TRACK_CATALOG: Track[] = [
     frequencyFocus: '54 Hz Sub-harmonic / 432 Hz Ambient Layer',
     verificationStatus: 'Verified A4=432 Hz',
     scientificTag: 'Cortisol Reduction & Mental Restoration',
-    youtubeUrl: 'https://www.youtube.com/@UltrasoundRecords'
+    youtubeUrl: 'https://www.youtube.com/@Ultrasound-recordlabel'
   },
   {
     id: 'quartz-crystal-harmony',
@@ -83,7 +83,7 @@ export const TRACK_CATALOG: Track[] = [
     frequencyFocus: '432.0 Hz Exact Fundamental',
     verificationStatus: 'Verified A4=432 Hz',
     scientificTag: 'Acoustic Entrainment',
-    youtubeUrl: 'https://www.youtube.com/@SomaSanctum432'
+    youtubeUrl: 'https://www.youtube.com/@Ultrasound-recordlabel'
   },
   {
     id: 'sleep-delta-ocean',
@@ -100,7 +100,7 @@ export const TRACK_CATALOG: Track[] = [
     frequencyFocus: '2.5 Hz Delta Differential / 108 Hz Base',
     verificationStatus: 'Verified A4=432 Hz',
     scientificTag: 'Slow-Wave Sleep Promotion',
-    youtubeUrl: 'https://www.youtube.com/@UltrasoundRecords'
+    youtubeUrl: 'https://www.youtube.com/@Ultrasound-recordlabel'
   },
   {
     id: 'scientific-comparison-432',
@@ -117,7 +117,7 @@ export const TRACK_CATALOG: Track[] = [
     frequencyFocus: 'A4 = 432.0 Hz Exact',
     verificationStatus: 'Verified A4=432 Hz',
     scientificTag: 'Comparative Perceptual Acoustics',
-    youtubeUrl: 'https://www.youtube.com/@UltrasoundRecords'
+    youtubeUrl: 'https://www.youtube.com/@Ultrasound-recordlabel'
   },
   {
     id: 'scientific-comparison-440',
@@ -134,6 +134,6 @@ export const TRACK_CATALOG: Track[] = [
     frequencyFocus: 'A4 = 440.0 Hz Standard',
     verificationStatus: 'Standard A4=440 Hz',
     scientificTag: 'ISO 16 International Standard',
-    youtubeUrl: 'https://www.youtube.com/@UltrasoundRecords'
+    youtubeUrl: 'https://www.youtube.com/@Ultrasound-recordlabel'
   }
 ];
