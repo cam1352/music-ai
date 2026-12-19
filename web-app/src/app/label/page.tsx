@@ -218,10 +218,17 @@ export default function RecordLabelPage() {
       ...dest.stream.getAudioTracks(),
     ]);
 
-    const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus')
-      ? 'video/webm;codecs=vp8,opus'
-      : 'video/webm';
-    const recorder = new MediaRecorder(combinedStream, { mimeType, videoBitsPerSecond: 1500000 });
+    const candidates = [
+      'video/mp4;codecs=avc1,mp4a.40.2',
+      'video/mp4',
+      'video/webm;codecs=vp8,opus',
+      'video/webm',
+    ];
+    const supportedMime = candidates.find((m) => MediaRecorder.isTypeSupported(m));
+    const recorder = supportedMime
+      ? new MediaRecorder(combinedStream, { mimeType: supportedMime, videoBitsPerSecond: 1500000 })
+      : new MediaRecorder(combinedStream);
+    const finalMime = recorder.mimeType || supportedMime || 'video/mp4';
     const chunks: Blob[] = [];
     recorder.ondataavailable = (e) => {
       if (e.data.size > 0) chunks.push(e.data);
@@ -269,7 +276,7 @@ export default function RecordLabelPage() {
       recorder.onstop = () => {
         clearInterval(drawInterval);
         audioCtx.close().catch(() => {});
-        resolve(new Blob(chunks, { type: mimeType }));
+        resolve(new Blob(chunks, { type: finalMime }));
       };
       recorder.onerror = (err) => {
         clearInterval(drawInterval);
@@ -297,7 +304,8 @@ export default function RecordLabelPage() {
 
       setUploadStage('Uploading directly to your YouTube channel...');
       const formData = new FormData();
-      formData.append('video', videoBlob, `${track.id}_432hz.webm`);
+      const ext = videoBlob.type.includes('mp4') ? 'mp4' : 'webm';
+      formData.append('video', videoBlob, `${track.id}_432hz.${ext}`);
       formData.append('title', videoTitle);
       formData.append('description', videoDescription);
       formData.append('privacyStatus', privacyStatus);
