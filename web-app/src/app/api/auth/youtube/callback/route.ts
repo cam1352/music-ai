@@ -14,8 +14,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(labelUrl);
   }
 
-  const clientId = process.env.GOOGLE_CLIENT_ID;
-  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+  const clientId = process.env.GOOGLE_CLIENT_ID || process.env.google_client_id;
+  const clientSecret = process.env.GOOGLE_CLIENT_SECRET || process.env.google_client_secret;
 
   if (!code || !clientId || !clientSecret) {
     labelUrl.searchParams.set('oauth_setup', 'required');
