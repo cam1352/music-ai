@@ -103,7 +103,17 @@ export default function RecordLabelPage() {
       try {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          setYoutubeAccounts(parsed);
+          // Purge old demo placeholder channels from cached localStorage
+          const cleaned = parsed.filter(
+            (a: YouTubeAccount) =>
+              a.handle !== '@UltrasoundRecords' && a.handle !== '@SomaSanctum432'
+          );
+          if (cleaned.length > 0) {
+            setYoutubeAccounts(cleaned);
+            localStorage.setItem('ultrasound_yt_accounts', JSON.stringify(cleaned));
+          } else {
+            localStorage.removeItem('ultrasound_yt_accounts');
+          }
         }
       } catch {}
     }
