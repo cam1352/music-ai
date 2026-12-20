@@ -15,18 +15,34 @@ import {
 export default function PricingPage() {
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('annual');
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [successPlan, setSuccessPlan] = useState<string | null>(null);
 
-  const handleCheckout = (planId: string) => {
+  const handleCheckout = async (planId: string) => {
     setIsProcessing(planId);
-    // Simulates Stripe Checkout session creation / webhook handler
-    setTimeout(() => {
-      setIsProcessing(null);
-      setSuccessPlan(planId);
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('soma_432_membership', planId);
+    setCheckoutError(null);
+    try {
+      const planConfig =
+        planId === 'master-patron'
+          ? { planName: 'Ultrasound Records Master Patron', amountCents: 29900, interval: 'year' }
+          : billingCycle === 'annual'
+          ? { planName: 'Ultrasound Sanctuary Pro (Annual)', amountCents: 8900, interval: 'year' }
+          : { planName: 'Ultrasound Sanctuary Pro (Monthly)', amountCents: 999, interval: 'month' };
+
+      const res = await fetch('/api/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(planConfig),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.url) {
+        throw new Error(data.error || 'Could not start Stripe Checkout');
       }
-    }, 1800);
+      window.location.href = data.url;
+    } catch (err: any) {
+      setCheckoutError(err?.message || 'Stripe Checkout error');
+      setIsProcessing(null);
+    }
   };
 
   return (
@@ -71,6 +87,12 @@ export default function PricingPage() {
           </button>
         </div>
       </div>
+
+      {checkoutError && (
+        <div className="bg-red-950/40 border border-red-500/40 p-4 rounded-2xl text-red-300 text-xs font-mono">
+          Stripe Checkout Error: {checkoutError}
+        </div>
+      )}
 
       {/* Success Notification Modal */}
       {successPlan && (

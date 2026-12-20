@@ -1,133 +1,148 @@
-"use client";
+'use client';
+
+import React, { useState } from 'react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useAudio } from '@/context/AudioContext';
+import { TRACK_CATALOG } from '@/data/tracks';
+import { Sparkles, Play, Download, ArrowLeft, ShieldCheck } from 'lucide-react';
 
 export default function GeneratePage() {
-  const [prompt, setPrompt] = useState('');
+  const { playTrack } = useAudio();
+  const [prompt, setPrompt] = useState(
+    'Minimalist sound-bath altar with a weathered Himalayan singing bowl and suspended temple gong in a serene sunlit wooden room'
+  );
+  const [durationSec, setDurationSec] = useState(60);
+  const [tuningHz, setTuningHz] = useState(432);
   const [isGenerating, setIsGenerating] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const [generatedAudio, setGeneratedAudio] = useState(false);
+  const [result, setResult] = useState<any>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleGenerate = () => {
-    if (!prompt) return;
+  const handleGenerate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!prompt.trim()) return;
     setIsGenerating(true);
-    setProgress(0);
-    setGeneratedAudio(false);
+    setError(null);
+    setResult(null);
 
-    // Simulate AI generation progress
-    const interval = setInterval(() => {
-      setProgress((prev) => {
-        if (prev >= 100) {
-          clearInterval(interval);
-          setIsGenerating(false);
-          setGeneratedAudio(true);
-          return 100;
-        }
-        return prev + 5;
+    try {
+      const res = await fetch('/api/music/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt, duration_sec: durationSec, tuning_hz: tuningHz }),
       });
-    }, 200);
+      const data = await res.json();
+      if (!res.ok || !data.url) throw new Error(data.error || 'Generation failed');
+      setResult(data);
+      const mins = Math.floor(durationSec / 60);
+      const secs = durationSec % 60;
+      playTrack({
+        ...TRACK_CATALOG[0],
+        id: `gen-${Date.now()}`,
+        title: data.title,
+        artist: data.engine || 'Ultrasound 432 Hz Composer',
+        duration: `${mins}:${secs < 10 ? '0' : ''}${secs}`,
+        audioUrl: data.url,
+        description: prompt,
+      });
+    } catch (err: any) {
+      setError(err?.message || 'Could not compose track');
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   return (
-    <main className="min-h-screen bg-gray-900 text-white p-8 flex flex-col items-center">
-      <div className="w-full max-w-3xl">
-        <Link href="/" className="text-purple-400 hover:text-purple-300 mb-8 inline-block">
-          &larr; Back to Home
-        </Link>
-        <h1 className="text-4xl font-bold mb-6 text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-600">
-          Generate Music
+    <main className="min-h-screen py-16 px-4 sm:px-6 lg:px-8 max-w-3xl mx-auto space-y-8">
+      <Link href="/" className="text-cyan-300 hover:text-white text-xs font-mono inline-flex items-center gap-1.5">
+        <ArrowLeft className="w-3.5 h-3.5" /> Back to Ultrasound Records
+      </Link>
+
+      <div className="space-y-2">
+        <h1 className="text-4xl sm:text-5xl font-serif font-black gold-gradient-text">
+          2045 AI Music Composer
         </h1>
-        
-        <div className="bg-gray-800 p-8 rounded-2xl border border-gray-700 shadow-xl transition-all duration-300">
-          <label className="block text-sm font-medium text-gray-300 mb-2">
-            Prompt (Describe your song)
+        <p className="text-sm text-gray-300">
+          Describe your exact soundscape, instruments, and mood — our prompt-aware 432 Hz engine composes a full-length, loopable track.
+        </p>
+      </div>
+
+      <form onSubmit={handleGenerate} className="glass-card rounded-3xl p-6 sm:p-8 space-y-6 border border-cyan-400/30">
+        <div>
+          <label className="block text-xs font-mono text-cyan-300 uppercase tracking-wider mb-2">
+            AI Music Prompt
           </label>
-          <textarea 
-            className="w-full bg-gray-900 border border-gray-600 rounded-lg p-4 text-white focus:outline-none focus:border-purple-500 mb-6 transition-colors"
+          <textarea
             rows={4}
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
-            placeholder="An upbeat electronic dance track with a heavy bassline and bright synth melodies..."
-          ></textarea>
-          
-          <div className="flex gap-4 mb-8">
-            <div className="flex-1">
-              <label className="block text-sm font-medium text-gray-300 mb-2">Duration</label>
-              <select className="w-full bg-gray-900 border border-gray-600 rounded-lg p-3 text-white focus:outline-none focus:border-purple-500">
-                <option>15 seconds (Preview)</option>
-                <option>30 seconds (Standard)</option>
-                <option>120 seconds (Full Track)</option>
-              </select>
+            placeholder="Describe your 432 Hz song..."
+            className="w-full bg-black/60 border border-white/15 rounded-2xl p-4 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400"
+          />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+          <div>
+            <label className="block text-gray-300 font-medium mb-1.5">Song Length</label>
+            <select
+              value={durationSec}
+              onChange={(e) => setDurationSec(Number(e.target.value))}
+              className="w-full bg-black/60 border border-white/15 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-cyan-400"
+            >
+              <option value={30}>30 Seconds</option>
+              <option value={60}>1 Minute</option>
+              <option value={120}>2 Minutes (Full Evolving Song)</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-gray-300 font-medium mb-1.5">Tuning Standard</label>
+            <select
+              value={tuningHz}
+              onChange={(e) => setTuningHz(Number(e.target.value))}
+              className="w-full bg-black/60 border border-white/15 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-cyan-400"
+            >
+              <option value={432}>A4 = 432 Hz (Verdi Tuning)</option>
+              <option value={440}>A4 = 440 Hz (ISO Standard)</option>
+            </select>
+          </div>
+        </div>
+
+        {error && <p className="text-xs text-red-400 font-mono">{error}</p>}
+
+        <button
+          type="submit"
+          disabled={isGenerating || !prompt.trim()}
+          className="w-full gold-gradient-btn py-4 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-50"
+        >
+          <Sparkles className="w-4 h-4 text-white" />
+          <span>{isGenerating ? 'Composing 432 Hz Song…' : 'Compose & Play Song'}</span>
+        </button>
+
+        {result && (
+          <div className="bg-black/60 p-5 rounded-2xl border border-emerald-500/35 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-bold text-white">{result.title}</span>
+              <span className="text-[11px] font-mono text-emerald-400 flex items-center gap-1">
+                <ShieldCheck className="w-3.5 h-3.5" /> {result.engine}
+              </span>
             </div>
-            <div className="flex-1">
-              <label className="block text-sm font-medium text-gray-300 mb-2">Model</label>
-              <select className="w-full bg-gray-900 border border-gray-600 rounded-lg p-3 text-white focus:outline-none focus:border-purple-500">
-                <option>YuE (State of the Art)</option>
-                <option>MusicGen (Audiocraft)</option>
-              </select>
+            <div className="flex gap-3">
+              <a
+                href={result.url}
+                download="ultrasound_432hz_composition.wav"
+                className="flex-1 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-semibold flex items-center justify-center gap-2"
+              >
+                <Download className="w-3.5 h-3.5" /> Download WAV
+              </a>
+              <Link
+                href="/label"
+                className="flex-1 py-2.5 rounded-xl gold-gradient-btn text-xs font-bold flex items-center justify-center gap-2"
+              >
+                <Play className="w-3.5 h-3.5" /> Open Label Suite
+              </Link>
             </div>
           </div>
-          
-          {!isGenerating && !generatedAudio && (
-            <button 
-              onClick={handleGenerate}
-              disabled={!prompt}
-              className={`w-full py-4 rounded-lg font-bold text-lg transition-all shadow-lg ${
-                prompt 
-                  ? 'bg-purple-600 hover:bg-purple-700 shadow-purple-900/50 cursor-pointer transform hover:scale-[1.02]' 
-                  : 'bg-gray-700 text-gray-500 cursor-not-allowed'
-              }`}
-            >
-              Generate Audio ✨
-            </button>
-          )}
-
-          {isGenerating && (
-            <div className="w-full space-y-4">
-              <div className="flex justify-between text-sm text-purple-400 font-bold">
-                <span>Generating your track...</span>
-                <span>{progress}%</span>
-              </div>
-              <div className="w-full bg-gray-700 rounded-full h-4 overflow-hidden">
-                <div 
-                  className="bg-gradient-to-r from-purple-500 to-pink-500 h-4 rounded-full transition-all duration-200 ease-out"
-                  style={{ width: `${progress}%` }}
-                ></div>
-              </div>
-            </div>
-          )}
-
-          {generatedAudio && (
-            <div className="w-full bg-gray-900 border border-purple-500/50 rounded-xl p-6 mt-4 animate-fade-in-up">
-              <h3 className="text-xl font-bold text-green-400 mb-4 flex items-center gap-2">
-                ✅ Generation Complete!
-              </h3>
-              <div className="flex items-center gap-4 bg-gray-800 p-4 rounded-lg border border-gray-700">
-                <button className="w-12 h-12 bg-purple-600 rounded-full flex items-center justify-center hover:bg-purple-500 transition-colors shadow-lg shadow-purple-900/50">
-                  ▶️
-                </button>
-                <div className="flex-1">
-                  <div className="h-2 bg-gray-700 rounded-full w-full overflow-hidden">
-                    <div className="h-full bg-purple-500 w-1/3"></div>
-                  </div>
-                  <div className="flex justify-between text-xs text-gray-400 mt-2">
-                    <span>0:00</span>
-                    <span>0:30</span>
-                  </div>
-                </div>
-              </div>
-              <div className="flex gap-4 mt-6">
-                <button className="flex-1 bg-gray-700 hover:bg-gray-600 py-2 rounded-lg font-semibold transition-colors">
-                  Download .WAV
-                </button>
-                <button className="flex-1 bg-green-600 hover:bg-green-700 py-2 rounded-lg font-semibold transition-colors shadow-lg shadow-green-900/50">
-                  Send to Label Manager
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
+        )}
+      </form>
     </main>
   );
 }

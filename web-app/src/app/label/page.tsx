@@ -86,6 +86,12 @@ export default function RecordLabelPage() {
   >([]);
   const MAX_QUEUE_SIZE = 9;
   const DAILY_BATCH_SIZE = 3;
+  const [liveYtStats, setLiveYtStats] = useState<{
+    connected: boolean;
+    subscriberCount: number;
+    viewCount: number;
+    videoCount: number;
+  }>({ connected: false, subscriberCount: 0, viewCount: 0, videoCount: 0 });
   const [isPublishing, setIsPublishing] = useState(false);
   const [uploadStage, setUploadStage] = useState<string>('');
   const [uploadedYoutubeUrl, setUploadedYoutubeUrl] = useState<string | null>(null);
@@ -152,6 +158,14 @@ export default function RecordLabelPage() {
       localStorage.setItem('ultrasound_last_daily_gen', today);
     }
     setDailyQueue(currentQueue);
+
+    // Fetch real live YouTube channel stats if signed in
+    fetch('/api/youtube/stats')
+      .then((r) => r.json())
+      .then((d) => {
+        if (d?.connected) setLiveYtStats(d);
+      })
+      .catch(() => {});
 
     const params = new URLSearchParams(window.location.search);
     const tab = params.get('tab');
@@ -416,8 +430,10 @@ export default function RecordLabelPage() {
             <p className="text-[11px] text-gray-400">Signed AI Artists</p>
           </div>
           <div className="bg-black/60 p-4 rounded-2xl border border-white/10 text-center min-w-[110px] backdrop-blur-xl">
-            <span className="text-2xl font-serif font-bold text-emerald-400">$12,850</span>
-            <p className="text-[11px] text-gray-400">Monthly AdSense</p>
+            <span className="text-2xl font-serif font-bold text-emerald-400">
+              {liveYtStats.connected ? liveYtStats.viewCount.toLocaleString() : 'Live'}
+            </span>
+            <p className="text-[11px] text-gray-400">YouTube Views</p>
           </div>
         </div>
       </div>
@@ -1069,24 +1085,35 @@ export default function RecordLabelPage() {
       {/* Tab: Royalties & Analytics */}
       {activeTab === 'analytics' && (
         <div className="glass-card rounded-3xl p-8 border border-white/10 space-y-6">
-          <h3 className="text-xl font-serif font-bold text-white">
-            Label Revenue & Distribution Breakdown
-          </h3>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <h3 className="text-xl font-serif font-bold text-white">
+              Live YouTube Channel Analytics (@Ultrasound-recordlabel)
+            </h3>
+            <span className="text-xs font-mono text-cyan-300">
+              {liveYtStats.connected ? '● Connected to YouTube Data API v3' : 'Sign in with Google to load live stats'}
+            </span>
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="bg-black/50 p-5 rounded-2xl border border-white/5">
-              <span className="text-xs text-gray-400">YouTube Monetization & AdSense</span>
-              <div className="text-2xl font-bold text-red-400 mt-1">$4,120.00</div>
-              <p className="text-[11px] text-gray-500 mt-1">420,000 Verified Views</p>
+              <span className="text-xs text-gray-400">Total Channel Views</span>
+              <div className="text-2xl font-bold text-cyan-300 mt-1">
+                {liveYtStats.connected ? liveYtStats.viewCount.toLocaleString() : '—'}
+              </div>
+              <p className="text-[11px] text-gray-500 mt-1">Real-time from YouTube API</p>
             </div>
             <div className="bg-black/50 p-5 rounded-2xl border border-white/5">
-              <span className="text-xs text-gray-400">Sanctuary Pro Subscriptions</span>
-              <div className="text-2xl font-bold text-[#D4AF37] mt-1">$3,480.00</div>
-              <p className="text-[11px] text-gray-500 mt-1">348 Active Annual/Monthly Members</p>
+              <span className="text-xs text-gray-400">Channel Subscribers</span>
+              <div className="text-2xl font-bold text-fuchsia-400 mt-1">
+                {liveYtStats.connected ? liveYtStats.subscriberCount.toLocaleString() : '—'}
+              </div>
+              <p className="text-[11px] text-gray-500 mt-1">@Ultrasound-recordlabel</p>
             </div>
             <div className="bg-black/50 p-5 rounded-2xl border border-white/5">
-              <span className="text-xs text-gray-400">24-Bit Master FLAC Downloads</span>
-              <div className="text-2xl font-bold text-emerald-400 mt-1">$850.00</div>
-              <p className="text-[11px] text-gray-500 mt-1">Commercial Licenses Cleared</p>
+              <span className="text-xs text-gray-400">Published Videos</span>
+              <div className="text-2xl font-bold text-emerald-400 mt-1">
+                {liveYtStats.connected ? liveYtStats.videoCount.toLocaleString() : '—'}
+              </div>
+              <p className="text-[11px] text-gray-500 mt-1">Uploaded via Ultrasound Label</p>
             </div>
           </div>
         </div>
