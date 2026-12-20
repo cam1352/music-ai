@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -32,12 +32,28 @@ const NAV_LINKS = [
   { href: '/science', label: 'Science', icon: BookOpen },
   { href: '/pricing', label: 'Pricing', icon: DollarSign },
   { href: '/dashboard', label: 'Dashboard', icon: User },
+  { href: '/login', label: 'Sign In', icon: User },
   { href: '/admin', label: 'Studio Engine', icon: Sliders },
 ];
 
 export default function Navbar() {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
+  const [userName, setUserName] = useState<string | null>(null);
+
+  useEffect(() => {
+    const syncUser = () => {
+      try {
+        const raw = localStorage.getItem('ultrasound_user');
+        setUserName(raw ? JSON.parse(raw).name : null);
+      } catch {
+        setUserName(null);
+      }
+    };
+    syncUser();
+    window.addEventListener('ultrasound-auth-change', syncUser);
+    return () => window.removeEventListener('ultrasound-auth-change', syncUser);
+  }, []);
 
   return (
     <nav className="sticky top-0 z-40 bg-[#060114]/80 backdrop-blur-xl border-b border-fuchsia-500/25 shadow-[0_4px_30px_rgba(255,0,229,0.12)]">
@@ -96,6 +112,13 @@ export default function Navbar() {
 
           {/* Right Action Buttons */}
           <div className="hidden lg:flex items-center space-x-2">
+            <Link
+              href="/login"
+              className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white/5 hover:bg-white/10 text-cyan-300 border border-cyan-400/30 flex items-center gap-1.5 transition-colors"
+            >
+              <User className="w-3.5 h-3.5" />
+              {userName ? userName : 'Sign In'}
+            </Link>
             <Link
               href="/label"
               className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-red-600/20 hover:bg-red-600/30 text-red-300 border border-red-500/30 flex items-center gap-1.5 transition-colors"
