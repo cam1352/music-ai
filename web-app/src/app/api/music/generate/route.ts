@@ -264,8 +264,35 @@ function composeMultiLayerSong(
     }
   }
 
+  // Studio warmth: 2-stage warm low-pass filter + lush 6-tap cathedral reverb (removes all harsh digital buzz)
+  let lp1 = 0, lp2 = 0;
+  const alpha = 0.22; // ~950 Hz warm analog rolloff
+  for (let i = 0; i < totalSamples; i++) {
+    lp1 += alpha * (out[i] - lp1);
+    lp2 += alpha * (lp1 - lp2);
+    out[i] = lp2;
+  }
+
+  const rev = new Float32Array(totalSamples);
+  const taps = [
+    [Math.floor(0.055 * SAMPLE_RATE), 0.34],
+    [Math.floor(0.117 * SAMPLE_RATE), 0.28],
+    [Math.floor(0.193 * SAMPLE_RATE), 0.22],
+    [Math.floor(0.289 * SAMPLE_RATE), 0.17],
+    [Math.floor(0.419 * SAMPLE_RATE), 0.12],
+    [Math.floor(0.577 * SAMPLE_RATE), 0.08],
+  ] as const;
+  for (const [delay, gain] of taps) {
+    for (let i = delay; i < totalSamples; i++) {
+      rev[i] += out[i - delay] * gain;
+    }
+  }
+  for (let i = 0; i < totalSamples; i++) {
+    out[i] = out[i] * 0.62 + rev[i] * 0.45;
+  }
+
   // Smooth fade-in/out & normalize
-  const fade = Math.min(Math.floor(0.8 * SAMPLE_RATE), Math.floor(totalSamples / 4));
+  const fade = Math.min(Math.floor(1.2 * SAMPLE_RATE), Math.floor(totalSamples / 4));
   for (let i = 0; i < fade; i++) {
     out[i] *= i / fade;
     out[totalSamples - 1 - i] *= i / fade;
