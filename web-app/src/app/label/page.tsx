@@ -84,6 +84,10 @@ export default function RecordLabelPage() {
   const [dailyQueue, setDailyQueue] = useState<
     { id: string; title: string; prompt: string; trackId: string; createdDate: string; status: 'pending' | 'dispatched' }[]
   >([]);
+  const [publishedMap, setPublishedMap] = useState<
+    Record<string, { youtubeUrl: string; videoId: string; publishedAt: string; title: string }>
+  >({});
+  const [allowDuplicateUpload, setAllowDuplicateUpload] = useState<boolean>(false);
   const MAX_QUEUE_SIZE = 9;
   const DAILY_BATCH_SIZE = 3;
   const [liveYtStats, setLiveYtStats] = useState<{
@@ -158,6 +162,14 @@ export default function RecordLabelPage() {
       localStorage.setItem('ultrasound_last_daily_gen', today);
     }
     setDailyQueue(currentQueue);
+
+    // Load tracks already published to YouTube (prevents duplicate uploads)
+    const savedPub = localStorage.getItem('ultrasound_published_tracks');
+    if (savedPub) {
+      try {
+        setPublishedMap(JSON.parse(savedPub));
+      } catch {}
+    }
 
     // Fetch real live YouTube channel stats if signed in
     fetch('/api/youtube/stats')
@@ -381,6 +393,28 @@ export default function RecordLabelPage() {
         throw new Error(data.error || 'YouTube upload failed');
       }
       setUploadedYoutubeUrl(data.youtubeUrl);
+      // Save to Master Catalogue published map & clear from Daily Song Vault so it won't be posted twice
+      setPublishedMap((prev) => {
+        const updated = {
+          ...prev,
+          [track.id]: {
+            youtubeUrl: data.youtubeUrl,
+            videoId: data.videoId || '',
+            publishedAt: new Date().toISOString(),
+            title: videoTitle,
+          },
+        };
+        localStorage.setItem('ultrasound_published_tracks', JSON.stringify(updated));
+        return updated;
+      });
+      setDailyQueue((prev) => {
+        const updated = prev.map((q) =>
+          q.trackId === track.id ? { ...q, status: 'dispatched' as const } : q
+        );
+        localStorage.setItem('ultrasound_daily_queue', JSON.stringify(updated));
+        return updated;
+      });
+      setAllowDuplicateUpload(false);
       setScheduledDrops((prev) => [
         {
           id: data.videoId || String(Date.now()),
@@ -873,27 +907,49 @@ export default function RecordLabelPage() {
                   <button className="px-5 py-3 rounded-xl bg-white/5 hover:bg-white/10 text-gray-300 font-semibold text-xs transition-colors">
                     Edit Video Parameters
                   </button>
-                  <button
-                    onClick={handleApprove}
-                    disabled={isPublishing}
-                    className={`flex-1 sm:flex-none px-8 py-3.5 rounded-xl font-bold text-xs transition-all shadow-xl flex items-center justify-center gap-2.5 ${
-                      isPublishing
-                        ? 'bg-red-700 text-white cursor-wait'
-                        : 'bg-gradient-to-r from-red-600 to-red-500 hover:from-red-500 hover:to-red-400 text-white shadow-red-900/40 hover:scale-105'
-                    }`}
-                  >
-                    {isPublishing ? (
-                      <>
-                        <span className="animate-spin text-lg">⏳</span>
-                        <span>Dispatching to YouTube & DSPs...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Send className="w-4 h-4" />
-                        <span>APPROVE & DISPATCH TO YOUTUBE</span>
-                      </>
-                    )}
-                  </button>
+                  {publishedMap[selectedTrackId] && !allowDuplicateUpload ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <a
+                        href={publishedMap[selectedTrackId].youtubeUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-5 py-3 rounded-xl bg-emerald-600/25 border border-emerald-500/40 text-emerald-300 font-bold text-xs flex items-center gap-2"
+                      >
+                        <CheckCircle2 className="w-4 h-4" />
+                        <span>Already Published to YouTube</span>
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => setAllowDuplicateUpload(true)}
+                        className="px-3 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-[11px] text-gray-400 hover:text-white"
+                      >
+                        Re-upload anyway
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={handleApprove}
+                      disabled={isPublishing}
+                      className={`flex-1 sm:flex-none px-8 py-3.5 rounded-xl font-bold text-xs transition-all shadow-xl flex items-center justify-center gap-2.5 ${
+                        isPublishing
+                          ? 'bg-red-700 text-white cursor-wait'
+                          : 'bg-gradient-to-r from-red-600 to-red-500 hover:from-red-500 hover:to-red-400 text-white shadow-red-900/40 hover:scale-105'
+                      }`}
+                    >
+                      {isPublishing ? (
+                        <>
+                          <span className="animate-spin text-lg">⏳</span>
+                          <span>Dispatching to YouTube & DSPs...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Send className="w-4 h-4" />
+                          <span>APPROVE & DISPATCH TO YOUTUBE</span>
+                        </>
+                      )}
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -1008,14 +1064,19 @@ export default function RecordLabelPage() {
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
+                    {publishedMap[track.id] && (
+                      <span className="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 text-[10px] font-mono flex items-center gap-1">
+                        <CheckCircle2 className="w-3 h-3" /> Published
+                      </span>
+                    )}
                     <a
-                      href={track.youtubeUrl}
+                      href={publishedMap[track.id]?.youtubeUrl || track.youtubeUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="px-3 py-1.5 rounded-xl bg-red-600/20 hover:bg-red-600/35 text-red-300 border border-red-500/30 text-xs font-mono flex items-center gap-1.5 transition-colors"
                     >
                       <Video className="w-3.5 h-3.5 text-red-400" />
-                      <span>YouTube Link</span>
+                      <span>{publishedMap[track.id] ? 'Watch Video' : 'YouTube Link'}</span>
                       <ExternalLink className="w-3 h-3" />
                     </a>
                   </div>
