@@ -39,237 +39,228 @@ function encodeWavMono(samples: Float32Array, sampleRate: number): Buffer {
   return buffer;
 }
 
-// Physical acoustic singing bowl strike (inharmonic circular-plate modes: 1.0, 2.756, 5.404)
-function addSingingBowlStrike(
-  out: Float32Array,
-  startSample: number,
-  baseFreq: number,
-  durSec: number,
-  amp: number
-) {
-  const len = Math.min(Math.floor(durSec * SAMPLE_RATE), out.length - startSample);
+// 1. Realistic Running Water / Rain / Stream / Ocean Layer (filtered pink/brown noise + gentle swells)
+function addWaterLayer(out: Float32Array, seed: number, isOcean: boolean, amp: number) {
+  let b0 = 0, b1 = 0, b2 = 0, b3 = 0;
+  let rng = seed + 1337;
+  const nextRand = () => {
+    rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0;
+    return (rng / 0xffffffff) * 2 - 1;
+  };
+  for (let i = 0; i < out.length; i++) {
+    const white = nextRand();
+    // Smooth pink/brown water filter
+    b0 = 0.997 * b0 + white * 0.029;
+    b1 = 0.985 * b1 + white * 0.032;
+    b2 = 0.950 * b2 + white * 0.048;
+    b3 = 0.850 * b3 + white * 0.090;
+    const t = i / SAMPLE_RATE;
+    const swell = isOcean
+      ? 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(2 * Math.PI * 0.11 * t), 2)
+      : 0.72 + 0.28 * Math.sin(2 * Math.PI * 0.27 * t) * Math.cos(2 * Math.PI * 0.13 * t);
+    out[i] += (b0 + b1 + b2 * 0.7 + b3 * 0.25) * swell * amp;
+  }
+}
+
+// 2. Sparkling Temple Bells & Wind Chimes
+function addBellStrike(out: Float32Array, start: number, freq: number, dur: number, amp: number) {
+  const len = Math.min(Math.floor(dur * SAMPLE_RATE), out.length - start);
+  if (len <= 0) return;
+  const ratios = [1.0, 2.0, 2.756, 4.07, 5.404];
+  for (let i = 0; i < len; i++) {
+    const t = i / SAMPLE_RATE;
+    const att = 1 - Math.exp(-t / 0.004);
+    let v = 0;
+    for (let r = 0; r < ratios.length; r++) {
+      const f = freq * ratios[r];
+      if (f >= SAMPLE_RATE / 2) continue;
+      v += Math.sin(2 * Math.PI * f * t) * Math.exp(-t / (dur / (r + 1.2))) * (1 / (r + 1));
+    }
+    out[start + i] += v * att * amp;
+  }
+}
+
+// 3. Deep Resonant Frame Drum / Shamanic Tribal Drum + Soft Shaker
+function addTribalDrum(out: Float32Array, start: number, pitchHz: number, amp: number) {
+  const len = Math.min(Math.floor(0.45 * SAMPLE_RATE), out.length - start);
+  if (len <= 0) return;
+  for (let i = 0; i < len; i++) {
+    const t = i / SAMPLE_RATE;
+    const f = pitchHz + pitchHz * 1.4 * Math.exp(-t / 0.028);
+    const env = (1 - Math.exp(-t / 0.005)) * Math.exp(-t / 0.16);
+    out[start + i] += Math.sin(2 * Math.PI * f * t) * env * amp;
+  }
+}
+
+// 4. Himalayan Singing Bowl Strike
+function addSingingBowl(out: Float32Array, start: number, baseFreq: number, dur: number, amp: number) {
+  const len = Math.min(Math.floor(dur * SAMPLE_RATE), out.length - start);
   if (len <= 0) return;
   const modes = [
-    { ratio: 1.0, gain: 1.0, decay: durSec * 0.65, beat: 0.35 },
-    { ratio: 2.756, gain: 0.52, decay: durSec * 0.45, beat: 0.65 },
-    { ratio: 5.404, gain: 0.24, decay: durSec * 0.28, beat: 1.1 },
+    { r: 1.0, g: 1.0, d: dur * 0.65, b: 0.35 },
+    { r: 2.756, g: 0.5, d: dur * 0.45, b: 0.65 },
+    { r: 5.404, g: 0.22, d: dur * 0.28, b: 1.1 },
   ];
   for (let i = 0; i < len; i++) {
     const t = i / SAMPLE_RATE;
-    const attack = 1 - Math.exp(-t / 0.025);
-    let val = 0;
+    const att = 1 - Math.exp(-t / 0.025);
+    let v = 0;
     for (const m of modes) {
-      const f = baseFreq * m.ratio;
+      const f = baseFreq * m.r;
       if (f >= SAMPLE_RATE / 2) continue;
-      const env = attack * Math.exp(-t / m.decay);
-      const shimmer = 1 + 0.08 * Math.sin(2 * Math.PI * m.beat * t);
-      val += Math.sin(2 * Math.PI * f * t) * env * shimmer * m.gain;
+      v += Math.sin(2 * Math.PI * f * t) * Math.exp(-t / m.d) * (1 + 0.08 * Math.sin(2 * Math.PI * m.b * t)) * m.g;
     }
-    out[startSample + i] += val * amp;
+    out[start + i] += v * att * amp;
   }
 }
 
-// Deep suspended temple gong swell (low fundamental + rich shimmering metallic bloom)
-function addTempleGongStrike(
-  out: Float32Array,
-  startSample: number,
-  baseFreq: number,
-  durSec: number,
-  amp: number
-) {
-  const len = Math.min(Math.floor(durSec * SAMPLE_RATE), out.length - startSample);
+// 5. Suspended Bronze Temple Gong Swell
+function addTempleGong(out: Float32Array, start: number, baseFreq: number, dur: number, amp: number) {
+  const len = Math.min(Math.floor(dur * SAMPLE_RATE), out.length - start);
   if (len <= 0) return;
-  const partials = [1.0, 1.5, 2.02, 2.98, 4.13, 5.62];
+  const partials = [1.0, 1.5, 2.02, 2.98, 4.13];
   for (let i = 0; i < len; i++) {
     const t = i / SAMPLE_RATE;
-    // Slow bronze bloom
-    const bloom = (1 - Math.exp(-t / 0.45)) * Math.exp(-t / (durSec * 0.55));
-    let val = 0;
+    const bloom = (1 - Math.exp(-t / 0.45)) * Math.exp(-t / (dur * 0.55));
+    let v = 0;
     for (let p = 0; p < partials.length; p++) {
       const f = baseFreq * partials[p];
       if (f >= SAMPLE_RATE / 2) continue;
-      const pGain = 1 / (p + 1);
-      const wobble = 1 + 0.004 * Math.sin(2 * Math.PI * (0.25 + p * 0.12) * t);
-      val += Math.sin(2 * Math.PI * f * t * wobble) * pGain;
+      v += Math.sin(2 * Math.PI * f * t * (1 + 0.004 * Math.sin(2 * Math.PI * (0.25 + p * 0.12) * t))) / (p + 1);
     }
-    out[startSample + i] += val * bloom * amp;
+    out[start + i] += v * bloom * amp;
   }
 }
 
-function composeSongBuffer(
+function composeMultiLayerSong(
   prompt: string,
   durationSec: number,
   tuningHz: number
 ): { buffer: Buffer; interpretedStyle: string } {
   const seed = hashPrompt(prompt || 'ultrasound 432hz');
   const lower = (prompt || '').toLowerCase();
-
   const clampedDur = Math.max(15, Math.min(120, durationSec));
   const totalSamples = Math.floor(clampedDur * SAMPLE_RATE);
   const out = new Float32Array(totalSamples);
 
-  // Deeply parse prompt intent
-  const wantsBowl =
-    lower.includes('bowl') ||
-    lower.includes('himalayan') ||
-    lower.includes('tibetan') ||
-    lower.includes('sound-bath') ||
-    lower.includes('sound bath') ||
-    lower.includes('quartz') ||
-    lower.includes('crystal') ||
-    lower.includes('altar');
-  const wantsGong =
-    lower.includes('gong') || lower.includes('temple') || lower.includes('bell') || lower.includes('chime');
-  const wantsSereneMinimal =
-    lower.includes('minimalist') ||
-    lower.includes('serene') ||
-    lower.includes('zen') ||
-    lower.includes('wooden') ||
-    lower.includes('linen') ||
-    lower.includes('sunlit') ||
-    lower.includes('calm') ||
-    lower.includes('sleep') ||
-    lower.includes('meditation') ||
-    wantsBowl ||
-    wantsGong;
-  const wantsChant =
-    lower.includes('chant') || lower.includes('gregorian') || lower.includes('choir') || lower.includes('vocal');
-  const wantsBeats =
-    !wantsSereneMinimal &&
-    !wantsChant &&
-    (lower.includes('beat') ||
-      lower.includes('upbeat') ||
-      lower.includes('dance') ||
-      lower.includes('lo-fi') ||
-      lower.includes('lofi') ||
-      lower.includes('psychedelic') ||
-      lower.includes('techno') ||
-      lower.includes('groove'));
+  // Detect independent sound layers from user prompt
+  const hasWater = /water|rain|stream|river|ocean|waterfall|wave|brook/.test(lower);
+  const isOcean = /ocean|wave|sea/.test(lower);
+  const hasBells = /bell|chime|wind|crystal|quartz|sparkle/.test(lower);
+  const hasDrums = /drum|tribal|shaman|beat|percussion|rhythm|groove|pulse/.test(lower);
+  const hasBowls = /bowl|himalayan|tibetan|sound-bath|sound bath|altar/.test(lower);
+  const hasGong = /gong|temple/.test(lower);
+  const hasMelody =
+    /piano|harp|melody|sleep|dream|cosmic|psychedelic|synth|flute|chant|gregorian|lofi|song/.test(lower) ||
+    (!hasWater && !hasBells && !hasDrums && !hasBowls && !hasGong);
 
-  const styleTags: string[] = [];
-  if (wantsBowl) styleTags.push('Himalayan Singing Bowls');
-  if (wantsGong) styleTags.push('Suspended Temple Gong');
-  if (wantsChant) styleTags.push('Gregorian Vocal Choir');
-  if (wantsSereneMinimal && !wantsBowl && !wantsGong) styleTags.push('Minimalist Serene Sound-Bath');
-  if (wantsBeats) styleTags.push('Rhythmic 432 Hz Synth Groove');
-  if (styleTags.length === 0) styleTags.push('432 Hz Melodic Ambient');
+  const activeLayers: string[] = [];
 
-  // --- MODE A: Sound-Bath / Singing Bowl / Temple Gong / Minimalist Serene ---
-  if (wantsBowl || wantsGong || (wantsSereneMinimal && !wantsChant)) {
-    const a2 = tuningHz / 4; // 108 Hz
-    const a3 = tuningHz / 2; // 216 Hz
-    const bowlNotes = [
-      a3, // A3 (216 Hz)
-      a3 * (3 / 2), // E4 (324 Hz)
-      tuningHz, // A4 (432 Hz)
-      a3 * (5 / 4), // C#4 (270 Hz)
-      a3 * (9 / 8), // B3 (243 Hz)
-    ];
+  // Layer 1: Running Water / Rain / Ocean
+  if (hasWater) {
+    addWaterLayer(out, seed, isOcean, 0.34);
+    activeLayers.push(isOcean ? 'Ocean Waves' : 'Running Water & Stream');
+  }
 
-    // Soft warm sunlit room air / harmonic drone bed
-    for (let i = 0; i < totalSamples; i++) {
-      const t = i / SAMPLE_RATE;
-      const breathe = 0.55 + 0.45 * Math.sin(2 * Math.PI * 0.08 * t);
-      out[i] +=
-        (0.08 * Math.sin(2 * Math.PI * a2 * t) +
-          0.05 * Math.sin(2 * Math.PI * (a2 * 1.5) * t) +
-          0.03 * Math.sin(2 * Math.PI * a3 * t)) *
-        breathe;
-    }
+  // Layer 2: Warm Celestial 432 Hz Harmonic Pad & Melody
+  const bpm = hasDrums ? 84 : /sleep|calm|serene|minimalist|slow/.test(lower) ? 58 : 72;
+  const beatSec = 60 / bpm;
+  const progressions: number[][][] = [
+    [[57, 60, 64, 67, 71], [53, 57, 60, 64, 67], [48, 55, 60, 64, 67], [55, 59, 62, 67, 69]],
+    [[52, 59, 64, 67, 71], [48, 55, 60, 64, 67], [55, 59, 62, 66, 67], [50, 57, 62, 66, 69]],
+    [[50, 57, 62, 65, 69], [46, 53, 58, 62, 65], [53, 57, 60, 65, 69], [48, 55, 60, 65, 67]],
+  ];
+  const chords = progressions[seed % progressions.length];
+  const totalBeats = Math.floor(clampedDur / beatSec);
 
-    // Space out contemplative Himalayan bowl strikes every 4.5 - 6.5 seconds
-    let cursorSec = 0.4;
-    let step = 0;
-    while (cursorSec < clampedDur - 2.0) {
-      const freq = bowlNotes[(step + seed) % bowlNotes.length];
-      addSingingBowlStrike(out, Math.floor(cursorSec * SAMPLE_RATE), freq, 9.5, 0.36);
+  if (hasMelody) {
+    activeLayers.push('432 Hz Celestial Pads & Melody');
+    for (let b = 0; b < totalBeats; b += 4) {
+      const chord = chords[Math.floor(b / 4) % chords.length];
+      const start = Math.floor(b * beatSec * SAMPLE_RATE);
+      const dur = 4 * beatSec;
+      const len = Math.min(Math.floor(dur * SAMPLE_RATE), totalSamples - start);
+      const freqs = chord.map((m) => midiToFreq(m, tuningHz));
+      const bassF = midiToFreq(chord[0] - 12, tuningHz);
 
-      // Add suspended temple gong swells periodically if requested
-      if (wantsGong && step % 2 === 0) {
-        addTempleGongStrike(out, Math.floor((cursorSec + 0.8) * SAMPLE_RATE), a2 * 0.5, 12.0, 0.32);
+      for (let i = 0; i < len; i++) {
+        const t = i / SAMPLE_RATE;
+        const env = Math.min(1, t / 0.5) * Math.min(1, (dur - t) / 0.5);
+        let pad = 0;
+        for (let c = 0; c < freqs.length; c++) {
+          pad += Math.sin(2 * Math.PI * freqs[c] * t) * 0.11;
+        }
+        out[start + i] += (pad + Math.sin(2 * Math.PI * bassF * t) * 0.18) * env;
       }
 
-      cursorSec += 4.8 + ((step + seed) % 3) * 0.9;
+      // Gentle felt-piano / harp notes
+      for (let step = 0; step < 4; step++) {
+        const nStart = Math.floor((b + step) * beatSec * SAMPLE_RATE);
+        if (nStart >= totalSamples) break;
+        const mNote = chord[(step + seed) % chord.length] + 12;
+        const f = midiToFreq(mNote, tuningHz);
+        const nLen = Math.min(Math.floor(beatSec * 1.8 * SAMPLE_RATE), totalSamples - nStart);
+        for (let i = 0; i < nLen; i++) {
+          const t = i / SAMPLE_RATE;
+          const env = (1 - Math.exp(-t / 0.015)) * Math.exp(-t / 0.8);
+          out[nStart + i] += (Math.sin(2 * Math.PI * f * t) + 0.25 * Math.sin(2 * Math.PI * f * 2 * t)) * env * 0.19;
+        }
+      }
+    }
+  }
+
+  // Layer 3: Sparkling Bells & Wind Chimes
+  if (hasBells) {
+    activeLayers.push('Bells & Wind Chimes');
+    const bellScale = [72, 74, 76, 79, 81, 84, 86];
+    let sec = 0.5;
+    let idx = 0;
+    while (sec < clampedDur - 1.5) {
+      const m = bellScale[(seed + idx * 3) % bellScale.length];
+      addBellStrike(out, Math.floor(sec * SAMPLE_RATE), midiToFreq(m, tuningHz), 3.8, 0.22);
+      sec += 1.6 + ((seed + idx) % 4) * 0.65;
+      idx++;
+    }
+  }
+
+  // Layer 4: Tribal / Shamanic Frame Drums
+  if (hasDrums) {
+    activeLayers.push('Resonant Frame Drums');
+    for (let b = 0; b < totalBeats; b++) {
+      const beatInBar = b % 4;
+      const start = Math.floor(b * beatSec * SAMPLE_RATE);
+      if (beatInBar === 0) {
+        addTribalDrum(out, start, 58, 0.42);
+      } else if (beatInBar === 2) {
+        addTribalDrum(out, start, 72, 0.30);
+        addTribalDrum(out, Math.floor((b + 0.5) * beatSec * SAMPLE_RATE), 64, 0.24);
+      } else if (beatInBar === 3) {
+        addTribalDrum(out, Math.floor((b + 0.5) * beatSec * SAMPLE_RATE), 82, 0.20);
+      }
+    }
+  }
+
+  // Layer 5: Himalayan Singing Bowls
+  if (hasBowls) {
+    activeLayers.push('Himalayan Singing Bowls');
+    const a3 = tuningHz / 2;
+    const bowlFreqs = [a3, a3 * 1.5, tuningHz, a3 * 1.25];
+    let sec = 0.3;
+    let step = 0;
+    while (sec < clampedDur - 2.0) {
+      addSingingBowl(out, Math.floor(sec * SAMPLE_RATE), bowlFreqs[(step + seed) % bowlFreqs.length], 9.0, 0.32);
+      sec += 5.2 + (step % 2) * 1.2;
       step++;
     }
-  } else {
-    // --- MODE B: Full Melodic / Gregorian / Psychedelic Song ---
-    const bpm = wantsChant ? 62 : wantsBeats ? 92 : 74;
-    const beatSec = 60 / bpm;
-    const progressions: number[][][] = [
-      [[57, 60, 64, 67, 71], [53, 57, 60, 64, 67], [48, 55, 60, 64, 67], [55, 59, 62, 67, 69]],
-      [[52, 59, 64, 67, 71], [48, 55, 60, 64, 67], [55, 59, 62, 66, 67], [50, 57, 62, 66, 69]],
-      [[50, 57, 62, 65, 69], [46, 53, 58, 62, 65], [53, 57, 60, 65, 69], [48, 55, 60, 65, 67]],
-    ];
-    const chords = progressions[seed % progressions.length];
-    const totalBeats = Math.floor(clampedDur / beatSec);
-    const beatsPerChord = 4;
+  }
 
-    for (let b = 0; b < totalBeats; b += beatsPerChord) {
-      const chordIdx = Math.floor(b / beatsPerChord) % chords.length;
-      const section = Math.floor(b / (beatsPerChord * 4)) % 3;
-      const chord = chords[chordIdx];
-      const startSample = Math.floor(b * beatSec * SAMPLE_RATE);
-      const chordDurSec = beatsPerChord * beatSec;
-      const chordSamples = Math.min(Math.floor(chordDurSec * SAMPLE_RATE), totalSamples - startSample);
-
-      const bassFreq = midiToFreq(chord[0] - 12, tuningHz);
-      const chordFreqs = chord.map((m) => midiToFreq(m, tuningHz));
-      for (let i = 0; i < chordSamples; i++) {
-        const t = i / SAMPLE_RATE;
-        const env = Math.min(1, t / 0.4) * Math.min(1, (chordDurSec - t) / 0.4);
-        let padVal = 0;
-        for (let c = 0; c < chordFreqs.length; c++) {
-          padVal += Math.sin(2 * Math.PI * chordFreqs[c] * t) * 0.14;
-        }
-        const bassVal = Math.sin(2 * Math.PI * bassFreq * t) * 0.24 * Math.exp(-t * 0.3);
-        out[startSample + i] += (padVal + bassVal) * env;
-      }
-
-      for (let step = 0; step < 8; step++) {
-        const noteStart = Math.floor((b + step * 0.5) * beatSec * SAMPLE_RATE);
-        if (noteStart >= totalSamples) break;
-        const noteMidi = chord[(step + seed) % chord.length] + (section === 2 ? 12 : 0);
-        const freq = midiToFreq(noteMidi, tuningHz);
-        const noteLen = Math.min(Math.floor(beatSec * 1.1 * SAMPLE_RATE), totalSamples - noteStart);
-        for (let i = 0; i < noteLen; i++) {
-          const t = i / SAMPLE_RATE;
-          const env = (1 - Math.exp(-t / 0.01)) * Math.exp(-t / 0.45);
-          const mod = 0.25 * Math.exp(-t / 0.08) * Math.sin(2 * Math.PI * freq * 3 * t);
-          out[noteStart + i] += Math.sin(2 * Math.PI * freq * t + mod) * env * 0.18;
-        }
-      }
-
-      if (section >= 1) {
-        for (let mStep = 0; mStep < 4; mStep++) {
-          if ((seed + b + mStep) % 3 === 0) continue;
-          const mStart = Math.floor((b + mStep) * beatSec * SAMPLE_RATE);
-          if (mStart >= totalSamples) break;
-          const leadMidi = chord[(mStep * 2 + seed + section) % chord.length] + 12;
-          const freq = midiToFreq(leadMidi, tuningHz);
-          const mLen = Math.min(Math.floor(beatSec * 1.6 * SAMPLE_RATE), totalSamples - mStart);
-          for (let i = 0; i < mLen; i++) {
-            const t = i / SAMPLE_RATE;
-            const env = (1 - Math.exp(-t / 0.015)) * Math.exp(-t / 0.75);
-            out[mStart + i] +=
-              (Math.sin(2 * Math.PI * freq * t) + 0.3 * Math.sin(2 * Math.PI * freq * 2 * t)) *
-              env *
-              0.24;
-          }
-        }
-      }
-
-      if (wantsBeats) {
-        for (const kOffset of [0, 2.5]) {
-          const kStart = Math.floor((b + kOffset) * beatSec * SAMPLE_RATE);
-          const kLen = Math.min(Math.floor(0.28 * SAMPLE_RATE), totalSamples - kStart);
-          for (let i = 0; i < kLen; i++) {
-            const t = i / SAMPLE_RATE;
-            const f = 46 + 90 * Math.exp(-t / 0.03);
-            out[kStart + i] += Math.sin(2 * Math.PI * f * t) * Math.exp(-t / 0.09) * 0.28;
-          }
-        }
-      }
+  // Layer 6: Suspended Temple Gong
+  if (hasGong) {
+    activeLayers.push('Suspended Temple Gong');
+    let sec = 1.0;
+    while (sec < clampedDur - 3.0) {
+      addTempleGong(out, Math.floor(sec * SAMPLE_RATE), tuningHz / 8, 12.0, 0.30);
+      sec += 11.5;
     }
   }
 
@@ -279,27 +270,24 @@ function composeSongBuffer(
     out[i] *= i / fade;
     out[totalSamples - 1 - i] *= i / fade;
   }
-
   let peak = 0.0001;
   for (let i = 0; i < totalSamples; i++) {
     const a = Math.abs(out[i]);
     if (a > peak) peak = a;
   }
   const scale = 0.88 / peak;
-  for (let i = 0; i < totalSamples; i++) {
-    out[i] *= scale;
-  }
+  for (let i = 0; i < totalSamples; i++) out[i] *= scale;
 
   return {
     buffer: encodeWavMono(out, SAMPLE_RATE),
-    interpretedStyle: `${styleTags.join(' + ')} (${tuningHz} Hz)`,
+    interpretedStyle: `${activeLayers.join(' + ')} (${tuningHz} Hz)`,
   };
 }
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json().catch(() => ({}));
-    const prompt = String(body.prompt || 'Minimalist Himalayan singing bowl and temple gong sound-bath');
+    const prompt = String(body.prompt || '432 Hz running water, temple bells, and deep sleep pads');
     const tuningHz = Number(body.tuning_hz) === 440 ? 440 : 432;
     const durationSec = Math.max(15, Math.min(120, Number(body.duration_sec) || 60));
 
@@ -340,13 +328,13 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const { buffer, interpretedStyle } = composeSongBuffer(prompt, durationSec, tuningHz);
+    const { buffer, interpretedStyle } = composeMultiLayerSong(prompt, durationSec, tuningHz);
     const dataUrl = `data:audio/wav;base64,${buffer.toString('base64')}`;
 
     return NextResponse.json({
       success: true,
       engine: interpretedStyle,
-      title: `432 Hz: ${prompt.slice(0, 44)}${prompt.length > 44 ? '…' : ''}`,
+      title: `432Hz - ${prompt.slice(0, 52)}${prompt.length > 52 ? '…' : ''}`,
       url: dataUrl,
       duration_sec: durationSec,
       tuning_hz: tuningHz,

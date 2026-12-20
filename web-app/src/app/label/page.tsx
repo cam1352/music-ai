@@ -70,10 +70,37 @@ export default function RecordLabelPage() {
   const [selectedChannelId, setSelectedChannelId] = useState<string>('yt-1');
   const [selectedTrackId, setSelectedTrackId] = useState<string>(TRACK_CATALOG[0].id);
   const [videoTitle, setVideoTitle] = useState<string>(
-    '432 Hz Aura of Silence | Authentic Tibetan Singing Bowl Deep Meditation [Ultrasound Records]'
+    '432Hz - Fall Into Deep Rest & Inner Calm - Tibetan Singing Bowls & Ambient Frequencies | Ultrasound Records'
   );
   const [videoDescription, setVideoDescription] = useState<string>(
-    `Experience deep somatic calm with this master recording tuned to A4 = 432 Hz (Verdi Tuning, -31.77 cents).\n\n🎵 Stream lossless on Ultrasound Records: https://ultrasoundlabel.com\n✨ Tuning: Mathematically Verified A4 = 432 Hz\n#432Hz #SingingBowls #MeditationMusic #UltrasoundRecords #DeepSleep`
+    `🌙 Welcome to Ultrasound Records (432 Hz Sound Sanctuary) 🌙
+Your sanctuary of calm, where mathematically verified A4 = 432 Hz melodies, deep sleep soundscapes, singing bowls, and meditative frequencies embrace your spirit.
+
+✨ Step into a world of serenity, lovingly crafted to:
+– Gently guide you into deep, restorative, and uninterrupted rest
+– Elevate mindfulness, meditation, and slow breathing practices
+– Nurture focus and clarity for study, reading, or creative work
+– Soothe daily stress and support holistic relaxation rituals
+– Enrich your journaling, yoga, and moments of quiet reflection
+
+🌀 Tuned precisely to A4 = 432 Hz (Verdi Tuning, -31.77 cents):
+– Release tension and calm the restless mind
+– Restore emotional balance and peaceful stillness
+– Cultivate deep acoustic resonance and inner harmony
+
+😴 Ideal for:
+– Nighttime relaxation and unwinding before sleep
+– Meditations, breath awareness, and sound-bath sessions
+– Yoga, massage, spa rituals, and mindful daily self-care
+
+🎧 Stream lossless 24-bit masters & compose your own 432 Hz tracks: https://ultrasoundlabel.com
+
+🔔 Don’t forget to Like, Subscribe, and turn on the bell for fresh relaxing 432 Hz music every day.
+May rest, peace, and serenity always surround you.
+❣️ Thank you for making Ultrasound Records part of your journey.
+
+© All rights reserved by Ultrasound Records.
+#ultrasoundrecords #432hz #deepsleep #meditationmusic #singingbowls #relaxingmusic #soundbath #sleepmusic #432hzmusic`
   );
   const [privacyStatus, setPrivacyStatus] = useState<'unlisted' | 'public' | 'private'>('unlisted');
   const [scheduleEnabled, setScheduleEnabled] = useState<boolean>(false);
@@ -309,38 +336,73 @@ export default function RecordLabelPage() {
     let frame = 0;
     const drawInterval = setInterval(() => {
       frame++;
-      const hue = (frame * 2) % 360;
-      const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
-      grad.addColorStop(0, '#060114');
-      grad.addColorStop(0.5, `hsl(${(hue + 260) % 360}, 70%, 16%)`);
-      grad.addColorStop(1, `hsl(${(hue + 190) % 360}, 80%, 12%)`);
-      ctx.fillStyle = grad;
+      // 2045 Psychedelic Cosmic Nebula + Starfield + Wireframe Energy Waves
+      const hue = (frame * 1.8) % 360;
+      const bg = ctx.createRadialGradient(
+        canvas.width / 2,
+        canvas.height / 2,
+        40,
+        canvas.width / 2,
+        canvas.height / 2,
+        canvas.width * 0.75
+      );
+      bg.addColorStop(0, `hsl(${(hue + 285) % 360}, 85%, 24%)`);
+      bg.addColorStop(0.45, `hsl(${(hue + 225) % 360}, 80%, 14%)`);
+      bg.addColorStop(1, '#04010D');
+      ctx.fillStyle = bg;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      // Animated 2045 sacred orbital rings
+      // Twinkling Cosmic Starfield
+      for (let s = 0; s < 55; s++) {
+        const sx = ((s * 173 + frame * (0.4 + (s % 3) * 0.3)) % canvas.width);
+        const sy = ((s * 97 + Math.sin(frame * 0.02 + s) * 18 + canvas.height) % canvas.height);
+        const alpha = 0.35 + 0.65 * Math.abs(Math.sin(frame * 0.05 + s));
+        ctx.fillStyle = s % 3 === 0 ? `rgba(0,240,255,${alpha})` : s % 3 === 1 ? `rgba(255,0,229,${alpha})` : `rgba(255,255,255,${alpha})`;
+        ctx.beginPath();
+        ctx.arc(sx, sy, (s % 2) + 1.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Flowing Iridescent Energy Waves
+      for (let w = 0; w < 3; w++) {
+        ctx.beginPath();
+        ctx.strokeStyle = w === 0 ? 'rgba(0,240,255,0.55)' : w === 1 ? 'rgba(255,0,229,0.5)' : 'rgba(168,85,247,0.5)';
+        ctx.lineWidth = 2.5;
+        for (let x = 0; x <= canvas.width; x += 20) {
+          const y =
+            canvas.height * 0.5 +
+            Math.sin(x * 0.012 + frame * 0.07 + w * 1.4) * (42 + w * 18) +
+            Math.cos(x * 0.006 - frame * 0.04) * 24;
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+
+      // Glowing Sacred Geometry Aura Rings
       ctx.save();
       ctx.translate(canvas.width / 2, canvas.height / 2);
-      for (let r = 0; r < 3; r++) {
+      for (let r = 0; r < 4; r++) {
         ctx.beginPath();
-        ctx.strokeStyle = r === 0 ? 'rgba(0,240,255,0.45)' : r === 1 ? 'rgba(255,0,229,0.4)' : 'rgba(212,175,55,0.45)';
-        ctx.lineWidth = 3;
-        ctx.arc(0, 0, 120 + r * 65 + Math.sin(frame * 0.08 + r) * 12, 0, Math.PI * 2);
+        ctx.strokeStyle = r % 2 === 0 ? 'rgba(0,240,255,0.5)' : 'rgba(255,0,229,0.45)';
+        ctx.lineWidth = 2.5;
+        ctx.arc(0, 0, 75 + r * 42 + Math.sin(frame * 0.09 + r) * 10, 0, Math.PI * 2);
         ctx.stroke();
       }
       ctx.restore();
 
       ctx.fillStyle = '#00F0FF';
-      ctx.font = 'bold 24px monospace';
+      ctx.font = 'bold 18px monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('ULTRASOUND RECORDS • A4 = 432 HZ VERIFIED', canvas.width / 2, 120);
+      ctx.fillText('ULTRASOUND RECORDS • A4 = 432 HZ VERIFIED', canvas.width / 2, 72);
 
       ctx.fillStyle = '#FFFFFF';
-      ctx.font = 'bold 46px serif';
-      ctx.fillText(title.slice(0, 44), canvas.width / 2, canvas.height / 2 + 12);
+      ctx.font = 'bold 30px serif';
+      ctx.fillText(title.slice(0, 48), canvas.width / 2, canvas.height / 2 + 10);
 
-      ctx.fillStyle = '#E2E8F0';
-      ctx.font = '20px monospace';
-      ctx.fillText('ultrasoundlabel.com', canvas.width / 2, canvas.height - 80);
+      ctx.fillStyle = '#F5D0FE';
+      ctx.font = '16px monospace';
+      ctx.fillText('ultrasoundlabel.com • @Ultrasound-recordlabel', canvas.width / 2, canvas.height - 48);
     }, 42);
 
     return new Promise((resolve, reject) => {
