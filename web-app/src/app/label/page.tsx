@@ -102,7 +102,7 @@ May rest, peace, and serenity always surround you.
 © All rights reserved by Ultrasound Records.
 #ultrasoundrecords #432hz #deepsleep #meditationmusic #singingbowls #relaxingmusic #soundbath #sleepmusic #432hzmusic`
   );
-  const [privacyStatus, setPrivacyStatus] = useState<'unlisted' | 'public' | 'private'>('unlisted');
+  const [privacyStatus, setPrivacyStatus] = useState<'unlisted' | 'public' | 'private'>('private');
   const [scheduleEnabled, setScheduleEnabled] = useState<boolean>(false);
   const [publishAt, setPublishAt] = useState<string>('');
   const [scheduledDrops, setScheduledDrops] = useState<
@@ -155,40 +155,13 @@ May rest, peace, and serenity always surround you.
       } catch {}
     }
 
-    // Auto-generate up to 3 new songs per day (capped at MAX_QUEUE_SIZE = 9 pending)
-    const today = new Date().toISOString().slice(0, 10);
+    // Strictly manual mode: load saved queue only (no automatic daily generation or auto-posting)
     const savedQueueRaw = localStorage.getItem('ultrasound_daily_queue');
-    const lastGenDate = localStorage.getItem('ultrasound_last_daily_gen');
-    let currentQueue: { id: string; title: string; prompt: string; trackId: string; createdDate: string; status: 'pending' | 'dispatched' }[] = [];
     if (savedQueueRaw) {
-      try { currentQueue = JSON.parse(savedQueueRaw); } catch {}
+      try {
+        setDailyQueue(JSON.parse(savedQueueRaw));
+      } catch {}
     }
-    const pendingCount = currentQueue.filter((q) => q.status === 'pending').length;
-    if (lastGenDate !== today && pendingCount < MAX_QUEUE_SIZE) {
-      const slotsAvailable = Math.min(DAILY_BATCH_SIZE, MAX_QUEUE_SIZE - pendingCount);
-      const concepts = [
-        { title: '432 Hz Cosmic Lotus Awakening (1:07)', prompt: 'Psychedelic 432 Hz Tibetan singing bowls with ethereal shimmer', trackId: 'tibetan-bowl-resonance' },
-        { title: '432 Hz Cathedral of Light Chant (1:15)', prompt: 'Sacred Gregorian modal vocal choir in Just Intonation 432 Hz', trackId: 'gregorian-sanctus-drone' },
-        { title: '432 Hz Midnight Delta Ocean (1:09)', prompt: 'Ultra-slow 432 Hz delta sleep journey with oceanic swell', trackId: 'sleep-delta-ocean' },
-        { title: '432 Hz Emerald Forest Biophony (1:12)', prompt: 'Warm 432 Hz lo-fi harmonic forest soundscape', trackId: 'harmonic-forest-schumann' },
-        { title: '432 Hz Alchemical Quartz Vortex (1:07)', prompt: 'Shimmering 432 Hz quartz crystal arpeggio meditation', trackId: 'quartz-crystal-harmony' },
-      ];
-      const newItems = Array.from({ length: slotsAvailable }, (_, idx) => {
-        const c = concepts[(new Date().getDate() + idx) % concepts.length];
-        return {
-          id: `daily-${today}-${idx}-${Date.now()}`,
-          title: `${c.title} • Drop #${pendingCount + idx + 1}`,
-          prompt: c.prompt,
-          trackId: c.trackId,
-          createdDate: today,
-          status: 'pending' as const,
-        };
-      });
-      currentQueue = [...newItems, ...currentQueue];
-      localStorage.setItem('ultrasound_daily_queue', JSON.stringify(currentQueue));
-      localStorage.setItem('ultrasound_last_daily_gen', today);
-    }
-    setDailyQueue(currentQueue);
 
     // Load tracks already published to YouTube (prevents duplicate uploads)
     const savedPub = localStorage.getItem('ultrasound_published_tracks');
@@ -727,57 +700,65 @@ May rest, peace, and serenity always surround you.
       {/* Tab: Release Queue & Dispatch */}
       {activeTab === 'queue' && (
         <div className="space-y-6">
-          {/* Daily Auto-Generated Queue (3/day, max 9 held until dispatched) */}
-          <div className="glass-card rounded-3xl p-6 border border-fuchsia-500/35 space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/10 pb-3">
-              <div>
-                <h3 className="text-lg font-serif font-bold text-white flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-cyan-400" />
-                  Automated Daily Song Vault ({dailyQueue.filter((q) => q.status === 'pending').length} / {MAX_QUEUE_SIZE} Held)
-                </h3>
-                <p className="text-xs text-gray-400">
-                  Auto-creates 3 fresh 432 Hz songs every day (max {MAX_QUEUE_SIZE} held) until you approve &amp; dispatch them to YouTube.
-                </p>
+          {/* Manual Release Vault (No automatic posting or auto-generation) */}
+          {dailyQueue.filter((q) => q.status === 'pending').length > 0 && (
+            <div className="glass-card rounded-3xl p-6 border border-fuchsia-500/35 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/10 pb-3">
+                <div>
+                  <h3 className="text-lg font-serif font-bold text-white flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-cyan-400" />
+                    Manual Release Drafts ({dailyQueue.filter((q) => q.status === 'pending').length} Saved)
+                  </h3>
+                  <p className="text-xs text-gray-400">
+                    Nothing is posted automatically. Review and dispatch manually only when you click Approve.
+                  </p>
+                </div>
+                <button
+                  onClick={() => {
+                    setDailyQueue([]);
+                    localStorage.removeItem('ultrasound_daily_queue');
+                  }}
+                  className="text-[11px] font-mono bg-white/5 hover:bg-white/10 text-gray-300 px-3 py-1 rounded-full border border-white/15 w-fit"
+                >
+                  Clear Drafts
+                </button>
               </div>
-              <span className="text-[11px] font-mono bg-cyan-500/15 text-cyan-300 px-3 py-1 rounded-full border border-cyan-400/30 w-fit">
-                3 Songs / Day Auto-Batch
-              </span>
-            </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              {dailyQueue.filter((q) => q.status === 'pending').map((item) => {
-                const trackObj = TRACK_CATALOG.find((t) => t.id === item.trackId) || TRACK_CATALOG[0];
-                return (
-                  <div key={item.id} className="bg-black/50 p-4 rounded-2xl border border-white/10 flex flex-col justify-between gap-3">
-                    <div>
-                      <span className="text-[10px] font-mono text-fuchsia-300">{item.createdDate} • Ready</span>
-                      <h4 className="text-xs font-bold text-white mt-1">{item.title}</h4>
-                      <p className="text-[11px] text-gray-400 mt-1 line-clamp-2">{item.prompt}</p>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                {dailyQueue.filter((q) => q.status === 'pending').map((item) => {
+                  const trackObj = TRACK_CATALOG.find((t) => t.id === item.trackId) || TRACK_CATALOG[0];
+                  return (
+                    <div key={item.id} className="bg-black/50 p-4 rounded-2xl border border-white/10 flex flex-col justify-between gap-3">
+                      <div>
+                        <span className="text-[10px] font-mono text-fuchsia-300">{item.createdDate} • Draft Only</span>
+                        <h4 className="text-xs font-bold text-white mt-1">{item.title}</h4>
+                        <p className="text-[11px] text-gray-400 mt-1 line-clamp-2">{item.prompt}</p>
+                      </div>
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => playTrack(trackObj)}
+                          className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-white text-[11px] font-semibold"
+                        >
+                          ▶ Play
+                        </button>
+                        <button
+                          onClick={() => {
+                            setSelectedTrackId(item.trackId);
+                            setVideoTitle(`${item.title} | Ultrasound Records`);
+                            setPublished(false);
+                            document.getElementById('youtube-dispatch')?.scrollIntoView({ behavior: 'smooth' });
+                          }}
+                          className="flex-1 px-3 py-1.5 rounded-lg gold-gradient-btn text-[11px] font-bold"
+                        >
+                          Load to YouTube
+                        </button>
+                      </div>
                     </div>
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => playTrack(trackObj)}
-                        className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-white text-[11px] font-semibold"
-                      >
-                        ▶ Play
-                      </button>
-                      <button
-                        onClick={() => {
-                          setSelectedTrackId(item.trackId);
-                          setVideoTitle(`${item.title} | Ultrasound Records`);
-                          setPublished(false);
-                          document.getElementById('youtube-dispatch')?.scrollIntoView({ behavior: 'smooth' });
-                        }}
-                        className="flex-1 px-3 py-1.5 rounded-lg gold-gradient-btn text-[11px] font-bold"
-                      >
-                        Load to YouTube
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
-          </div>
+          )}
 
           {!published ? (
             <div id="youtube-dispatch" className="glass-card rounded-3xl border border-[#D4AF37]/40 shadow-2xl overflow-hidden">
